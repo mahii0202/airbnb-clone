@@ -1,2 +1,15 @@
 .claude/
 CLAUDE.md
+.env
+.env.*
+!.env.example
+docs/ui-reference/
+*.db
+*.db-wal
+*.db-shm
+__pycache__/
+.venv/
+node_modules/
+.next/
+.pytest_cache/
+.ruff_cache/
