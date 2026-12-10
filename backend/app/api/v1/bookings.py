@@ -1,0 +1,36 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Header, Response, status
+
+from app.api.deps import DB, CurrentUser
+from app.schemas.booking import BookingIn, BookingOut, TripsOut
+from app.services import bookings as booking_service
+
+router = APIRouter(tags=["bookings"])
+
+
+@router.post("/bookings", response_model=BookingOut, status_code=status.HTTP_201_CREATED)
+def create_booking(
+    data: BookingIn,
+    db: DB,
+    user: CurrentUser,
+    response: Response,
+    idempotency_key: Annotated[str | None, Header(max_length=100)] = None,
+):
+    """Create a booking. Send an Idempotency-Key header (one UUID per checkout page);
+    repeating the request with the same key returns the first booking (200) instead of
+    creating a second one. Overlapping dates -> 409 BOOKING_CONFLICT."""
+    booking, created = booking_service.create(db, user, data, idempotency_key)
+    if not created:
+        response.status_code = status.HTTP_200_OK
+    return booking
+
+
+@router.get("/bookings/{booking_id}", response_model=BookingOut)
+def get_booking(booking_id: int, db: DB, user: CurrentUser):
+    return booking_service.get_for_user(db, user, booking_id)
+
+
+@router.get("/me/trips", response_model=TripsOut)
+def my_trips(db: DB, user: CurrentUser):
+    return booking_service.trips(db, user)
