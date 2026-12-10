@@ -1,0 +1,37 @@
+[project]
+name = "backend"
+version = "0.1.0"
+description = "Vacation rental marketplace API (FastAPI + SQLite)"
+requires-python = ">=3.13"
+# Exact pins: FastAPI is still 0.x and can change behaviour between minor releases.
+dependencies = [
+    "fastapi[standard]==0.167.0",
+    "sqlalchemy==2.0.59",
+    "alembic==1.20.1",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "pyjwt==2.15.1",
+    "bcrypt==5.1.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.7",
+    "httpx==0.29.0",
+    "pillow==13.0.0",
+    "python-dotenv==1.2.4",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "N"]
+# Exceptions are named after the HTTP status they map to (NotFound, Conflict...).
+ignore = ["N818"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
