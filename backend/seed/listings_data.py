@@ -15,7 +15,7 @@ class Destination:
     lat: float
     lng: float
     blurb: str
-    photo_hint: str  # used by the Pexels fetch script
+    photo_hint: str  # search words for the seed photo fetch script
     categories: tuple[str, ...]
     amenities: tuple[str, ...]
 
