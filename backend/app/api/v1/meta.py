@@ -1,9 +1,11 @@
 from fastapi import APIRouter
-from sqlalchemy import text
+from sqlalchemy import select, text
 
 from app.api.deps import DB
 from app.core.config import get_settings
+from app.models import Currency
 from app.repositories import listings as listings_repo
+from app.schemas.currency import CurrencyOut
 from app.schemas.listing import AmenityOut, CategoryOut
 
 router = APIRouter(tags=["meta"])
@@ -17,6 +19,13 @@ def categories(db: DB):
 @router.get("/amenities", response_model=list[AmenityOut])
 def amenities(db: DB):
     return listings_repo.all_amenities(db)
+
+
+@router.get("/currencies", response_model=list[CurrencyOut])
+def currencies(db: DB):
+    """Display currencies. Prices are stored and charged in INR; to show an amount in
+    another currency: amount_in_inr * per_million_inr / 1_000_000."""
+    return db.scalars(select(Currency).order_by(Currency.name)).all()
 
 
 @router.get("/health")

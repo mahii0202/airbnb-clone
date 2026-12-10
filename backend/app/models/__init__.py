@@ -2,6 +2,7 @@
 
 from app.models.base import Base
 from app.models.booking import Booking, BookingTax
+from app.models.currency import Currency
 from app.models.listing import Listing, ListingPhoto
 from app.models.reference import Amenity, Category, listing_amenities, listing_categories
 from app.models.review import Review
@@ -15,6 +16,7 @@ __all__ = [
     "Booking",
     "BookingTax",
     "Category",
+    "Currency",
     "Listing",
     "ListingPhoto",
     "Review",
