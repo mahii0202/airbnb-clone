@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleHelp, Globe, Menu } from "lucide-react";
+import { CircleHelp, CircleUserRound, Globe, Menu } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 
@@ -29,30 +29,34 @@ export function UserMenu() {
             openAuth("login");
           }
         }}
-        className="hidden rounded-full px-4 py-3 text-sm font-semibold hover:bg-wash lg:block"
+        className="hidden rounded-full px-4 py-3 text-[15px] font-semibold hover:bg-wash lg:block"
       >
         {user ? "Switch to hosting" : "Become a host"}
       </Link>
-      <button
-        aria-label="Choose a language and currency"
-        onClick={() => openLocale("language")}
-        className="flex size-10 items-center justify-center rounded-full bg-wash hover:bg-line-soft"
-      >
-        <Globe className="size-4" />
-      </button>
+      {user ? (
+        <Link
+          href="/trips"
+          aria-label="Your trips"
+          className="flex size-10 items-center justify-center rounded-full bg-ink text-sm font-semibold text-white"
+        >
+          {user.name.charAt(0).toUpperCase()}
+        </Link>
+      ) : (
+        <button
+          aria-label="Log in or sign up"
+          onClick={() => openAuth("login")}
+          className="flex size-10 items-center justify-center rounded-full bg-wash hover:bg-line-soft"
+        >
+          <CircleUserRound className="size-5" strokeWidth={1.75} />
+        </button>
+      )}
 
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger
           aria-label="Main menu"
           className="flex size-10 items-center justify-center overflow-hidden rounded-full bg-wash outline-none hover:bg-line-soft data-[state=open]:shadow-card"
         >
-          {user ? (
-            <span className="flex size-full items-center justify-center bg-ink text-sm font-semibold text-white">
-              {user.name.charAt(0).toUpperCase()}
-            </span>
-          ) : (
-            <Menu className="size-4" />
-          )}
+          <Menu className="size-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"
