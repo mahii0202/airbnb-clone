@@ -90,11 +90,34 @@ class Pixabay:
         time.sleep(0.7)  # stays under 100 requests per minute
         return r.json().get("hits", [])
 
-    def download_webp(self, hit: dict, path: Path) -> None:
-        data = self.http.get(hit["largeImageURL"]).content
-        image = Image.open(io.BytesIO(data)).convert("RGB")
-        height = round(image.height * WIDTH / image.width)
-        image.resize((WIDTH, height), Image.LANCZOS).save(path, "WEBP", quality=78, method=6)
+    def download_webp(self, hit: dict, path: Path) -> bool:
+        """Save the photo as WebP. Returns False if it still fails after a few tries.
+
+        Pixabay's image server rate-limits separately from the API, so downloads are slow
+        and back off for minutes after a 429. Files already on disk are kept, so the script
+        can be stopped and run again.
+        """
+        if path.exists():
+            return True
+        for attempt in range(4):
+            try:
+                r = self.http.get(hit["largeImageURL"], follow_redirects=True)
+                if r.status_code == 429:
+                    wait = 120 * 2**attempt
+                    print(f"  rate limited, waiting {wait} s")
+                    time.sleep(wait)
+                    continue
+                r.raise_for_status()
+                image = Image.open(io.BytesIO(r.content)).convert("RGB")
+            except (httpx.HTTPError, OSError) as exc:
+                print(f"  retry {attempt + 1} for photo {hit['id']}: {exc}")
+                time.sleep(10)
+                continue
+            height = round(image.height * WIDTH / image.width)
+            image.resize((WIDTH, height), Image.LANCZOS).save(path, "WEBP", quality=78, method=6)
+            time.sleep(3)
+            return True
+        return False
 
 
 def credit(hit: dict, filename: str, title: str) -> dict:
@@ -134,21 +157,19 @@ def main() -> None:
             hero = next((h for h in api.search(query, per_page=30) if h["id"] not in used), None)
             if hero:
                 break
-        chosen = [hero] if hero else []
-        for hit in interiors:
-            if len(chosen) == PHOTOS_PER_LISTING:
-                break
-            if hit["id"] not in used and hit not in chosen:
-                chosen.append(hit)
-
+        candidates = ([hero] if hero else []) + interiors
         entries = []
-        for position, hit in enumerate(chosen):
+        for hit in candidates:
+            if len(entries) == PHOTOS_PER_LISTING:
+                break
+            if hit["id"] in used:
+                continue
             used.add(hit["id"])
-            filename = f"listing-{index:03d}-{position + 1}.webp"
-            api.download_webp(hit, OUT_DIR / filename)
-            entries.append(credit(hit, filename, spec.title))
+            filename = f"listing-{index:03d}-{len(entries) + 1}.webp"
+            if api.download_webp(hit, OUT_DIR / filename):
+                entries.append(credit(hit, filename, spec.title))
         manifest[str(index)] = entries
-        print(f"{index:3d}/{len(LISTINGS)} {spec.title} ({len(entries)} photos)")
+        print(f"{index:3d}/{len(LISTINGS)} {spec.title} ({len(entries)} photos)", flush=True)
 
     MANIFEST.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", "utf-8")
     lines = [
