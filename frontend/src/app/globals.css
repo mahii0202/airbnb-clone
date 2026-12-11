@@ -91,3 +91,18 @@
     @apply font-semibold text-white transition-[filter] hover:brightness-95 active:scale-[0.98];
   }
 }
+
+/* Results map: the popup is a small listing card with no Leaflet padding. */
+.results-map-popup .leaflet-popup-content-wrapper {
+  padding: 0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.results-map-popup .leaflet-popup-content {
+  margin: 0;
+  width: 240px !important;
+  font-family: var(--font-app), sans-serif;
+}
+.results-map-popup .leaflet-popup-content a {
+  color: inherit;
+}
