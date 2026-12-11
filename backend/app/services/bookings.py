@@ -43,6 +43,9 @@ def to_out(booking: Booking) -> BookingOut:
             place_type=listing.place_type,
             photo_url=listing.photos[0].url if listing.photos else None,
             is_deleted=listing.deleted_at is not None,
+            lat=listing.lat,
+            lng=listing.lng,
+            host_name=listing.host.name,
         ),
         guest=GuestMini.model_validate(booking.guest),
     )

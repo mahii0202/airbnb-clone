@@ -26,6 +26,9 @@ class ListingMini(BaseModel):
     place_type: str
     photo_url: str | None
     is_deleted: bool
+    lat: float
+    lng: float
+    host_name: str
 
 
 class GuestMini(ApiModel):

@@ -143,3 +143,15 @@ def test_booking_detail_visible_to_guest_and_host_only(make_user, make_listing, 
     assert make_client(stranger).get(f"/api/v1/bookings/{booking['id']}").status_code == 404
     reservations = make_client(host).get("/api/v1/host/reservations").json()
     assert [r["id"] for r in reservations] == [booking["id"]]
+
+
+def test_booking_shows_where_the_stay_is_and_who_hosts(make_user, make_listing, make_client):
+    host = make_user()
+    listing = make_listing(host)
+    booking = (
+        make_client(make_user())
+        .post("/api/v1/bookings", json=booking_body(listing.id, 5, 7))
+        .json()
+    )
+    assert booking["listing"]["host_name"] == host.name
+    assert (booking["listing"]["lat"], booking["listing"]["lng"]) == (listing.lat, listing.lng)
