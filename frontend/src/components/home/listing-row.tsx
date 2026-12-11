@@ -2,7 +2,7 @@
 
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ListingCard } from "@/components/listing/listing-card";
 import type { Schemas } from "@/lib/api/client";
@@ -20,6 +20,16 @@ export function ListingRow({
   listings: Schemas["ListingCard"][];
 }) {
   const scroller = useRef<HTMLDivElement>(null);
+  const [overflows, setOverflows] = useState(false);
+
+  // Only show the arrows when the row is wider than the screen.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => setOverflows(el.scrollWidth > el.clientWidth + 1));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const scroll = (direction: 1 | -1) =>
     scroller.current?.scrollBy({
       left: direction * scroller.current.clientWidth,
@@ -38,7 +48,7 @@ export function ListingRow({
             <ArrowRight className="size-4" strokeWidth={2.5} />
           </span>
         </Link>
-        <div className="hidden gap-2 md:flex">
+        <div className={overflows ? "hidden gap-2 md:flex" : "hidden"}>
           <button aria-label="Scroll left" onClick={() => scroll(-1)} className={arrow}>
             <ChevronLeft className="size-4" />
           </button>

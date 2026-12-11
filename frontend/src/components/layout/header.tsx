@@ -4,6 +4,7 @@ import { BellRing, House, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { MobileSearch } from "@/components/search/mobile-search";
 import { CompactSearch, SearchBar } from "@/components/search/search-bar";
 import { cn } from "@/lib/utils";
 
@@ -70,7 +71,7 @@ export function Header({ mode = "compact" }: { mode?: "expanded" | "compact" }) 
           showFull && "bg-gradient-to-b from-white to-[#f9f9f9]",
         )}
       >
-        <div className="mx-auto grid h-20 max-w-[1920px] grid-cols-[1fr_auto_1fr] items-center gap-4 px-6 md:px-10 xl:px-20">
+        <div className="mx-auto grid h-20 max-w-[1920px] grid-cols-[1fr_auto] items-center gap-4 px-6 md:grid-cols-[1fr_auto_1fr] md:px-10 xl:px-20">
           <Logo />
           <div className="hidden md:block">
             {showFull ? <Tabs /> : <CompactSearch onOpen={setOpen} />}
@@ -86,7 +87,7 @@ export function Header({ mode = "compact" }: { mode?: "expanded" | "compact" }) 
           </div>
         ) : null}
         <div className="px-6 pb-4 md:hidden">
-          <CompactSearch onOpen={setOpen} />
+          <MobileSearch />
         </div>
       </header>
       {open !== null ? (
