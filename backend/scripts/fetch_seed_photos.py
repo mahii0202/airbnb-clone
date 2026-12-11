@@ -7,7 +7,7 @@ For each seed listing (the first 70, then the extras) it picks 5 landscape photo
   photo 1    a home of that property type ("villa pool", "wooden cabin", ...)
   photos 2-5 interiors (bedroom, living room, kitchen, bathroom, ...)
 Every cover photo is unique. The first 70 listings never share a photo; the extras
-reuse room photos, each appearing in at most MAX_INTERIOR_USES listings.
+reuse room photos, each in at most MAX_INTERIOR_USES listings (one more if the pool runs short).
 
 Unsplash API guidelines, which this follows:
   - Images are hotlinked: the seed stores Unsplash image URLs, nothing is downloaded.
@@ -158,14 +158,16 @@ def choose_photos(api: Unsplash, manifest: dict) -> None:
         limit = 1 if index <= len(LISTINGS) else MAX_INTERIOR_USES
         pick = heroes.pick(spec.property_type)
         chosen = [api.entry(pick, spec.title)] if pick else []
-        # Least-used room photos first, so reuse is spread evenly.
-        for uid, entry in sorted(pool.items(), key=lambda kv: uses.get(kv[0], 0)):
-            if len(chosen) == PHOTOS_PER_LISTING:
-                break
-            if uses.get(uid, 0) < limit:
-                uses[uid] = uses.get(uid, 0) + 1
-                chosen.append({**entry, "alt": entry["alt"] or spec.title})
-                entry["tracked"] = True  # later copies never report it again
+        # Least-used room photos first, so reuse is spread evenly. If the pool runs short,
+        # allow one more use rather than leave the listing with too few photos.
+        for cap in (limit, limit + 1):
+            for uid, entry in sorted(pool.items(), key=lambda kv: uses.get(kv[0], 0)):
+                if len(chosen) == PHOTOS_PER_LISTING:
+                    break
+                if uses.get(uid, 0) < cap and uid not in {c["unsplash_id"] for c in chosen}:
+                    uses[uid] = uses.get(uid, 0) + 1
+                    chosen.append({**entry, "alt": entry["alt"] or spec.title})
+                    entry["tracked"] = True  # later copies never report it again
         manifest[str(index)] = chosen
         save_manifest(manifest)
         print(f"{index:3d}/{len(SPECS)} {spec.title} ({len(chosen)} photos)", flush=True)
