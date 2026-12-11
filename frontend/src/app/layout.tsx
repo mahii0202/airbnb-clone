@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { Toaster } from "sonner";
 
 import { Footer } from "@/components/layout/footer";
+import { MobileNav } from "@/components/layout/mobile-nav";
 import { Providers, type Currency } from "@/components/providers";
 import { APP_DESCRIPTION, APP_NAME, BACKEND_URL, CURRENCY_COOKIE } from "@/config/site";
 import { getCurrentUser } from "@/lib/api/server";
@@ -42,6 +43,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         >
           {children}
           <Footer />
+          <MobileNav />
         </Providers>
         <Toaster
           position="bottom-center"
