@@ -47,3 +47,8 @@ export function nextWeekend(today = new Date()) {
   const friday = addDays(today, (5 - today.getDay() + 7) % 7 || 7);
   return { check_in: toISODate(friday), check_out: toISODate(addDays(friday, 2)) };
 }
+
+/** Today's date (YYYY-MM-DD) as the API server sees it: its clock runs in UTC. */
+export function todayUTC() {
+  return new Date().toISOString().slice(0, 10);
+}

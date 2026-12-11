@@ -48,6 +48,7 @@ def to_out(booking: Booking) -> BookingOut:
             host_name=listing.host.name,
         ),
         guest=GuestMini.model_validate(booking.guest),
+        review_rating=booking.review.rating if booking.review else None,
     )
 
 

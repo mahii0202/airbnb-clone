@@ -16,7 +16,7 @@ const TripsMap = dynamic(() => import("./trips-map"), {
   loading: () => <div className="h-full min-h-[480px] animate-pulse rounded-2xl bg-wash" />,
 });
 
-function TripRow({ booking }: { booking: Booking }) {
+function TripRow({ booking, past }: { booking: Booking; past: boolean }) {
   const l = booking.listing;
   return (
     <Link
@@ -42,6 +42,10 @@ function TripRow({ booking }: { booking: Booking }) {
         </p>
         {booking.status === "cancelled" ? (
           <p className="text-sm font-semibold text-destructive">Cancelled</p>
+        ) : past ? (
+          <p className="text-sm font-semibold">
+            {booking.review_rating ? `★ ${booking.review_rating} · Reviewed` : "Write a review"}
+          </p>
         ) : null}
       </div>
     </Link>
@@ -88,7 +92,7 @@ export function TripsView({ trips }: { trips: Schemas["TripsOut"] }) {
         {items.length ? (
           <div className="space-y-2">
             {items.map((b) => (
-              <TripRow key={b.id} booking={b} />
+              <TripRow key={b.id} booking={b} past={tab === "past"} />
             ))}
           </div>
         ) : (

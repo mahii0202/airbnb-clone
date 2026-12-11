@@ -3,8 +3,10 @@ from typing import Annotated
 from fastapi import APIRouter, Header, Response, status
 
 from app.api.deps import DB, CurrentUser
-from app.schemas.booking import BookingIn, BookingOut, TripsOut
+from app.schemas.booking import BookingIn, BookingOut, ReviewIn, TripsOut
+from app.schemas.listing import ReviewOut
 from app.services import bookings as booking_service
+from app.services import reviews as review_service
 
 router = APIRouter(tags=["bookings"])
 
@@ -29,6 +31,15 @@ def create_booking(
 @router.get("/bookings/{booking_id}", response_model=BookingOut)
 def get_booking(booking_id: int, db: DB, user: CurrentUser):
     return booking_service.get_for_user(db, user, booking_id)
+
+
+@router.post(
+    "/bookings/{booking_id}/review", response_model=ReviewOut, status_code=status.HTTP_201_CREATED
+)
+def review_booking(booking_id: int, data: ReviewIn, db: DB, user: CurrentUser):
+    """The guest reviews a finished stay, once. 409 if the stay is cancelled, not over yet,
+    or already reviewed."""
+    return review_service.create(db, user, booking_id, data)
 
 
 @router.get("/me/trips", response_model=TripsOut)

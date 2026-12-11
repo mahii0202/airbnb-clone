@@ -205,6 +205,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bookings/{booking_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review Booking
+         * @description The guest reviews a finished stay, once. 409 if the stay is cancelled, not over yet,
+         *     or already reviewed.
+         */
+        post: operations["review_booking_api_v1_bookings__booking_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/trips": {
         parameters: {
             query?: never;
@@ -503,6 +524,8 @@ export interface components {
             created_at: string;
             listing: components["schemas"]["ListingMini"];
             guest: components["schemas"]["GuestMini"];
+            /** Review Rating */
+            review_rating?: number | null;
         };
         /** CategoryOut */
         CategoryOut: {
@@ -936,6 +959,13 @@ export interface components {
             name: string;
             /** Avatar Url */
             avatar_url: string | null;
+        };
+        /** ReviewIn */
+        ReviewIn: {
+            /** Rating */
+            rating: number;
+            /** Comment */
+            comment: string;
         };
         /** ReviewOut */
         ReviewOut: {
@@ -1454,6 +1484,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BookingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_booking_api_v1_bookings__booking_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewOut"];
                 };
             };
             /** @description Validation Error */

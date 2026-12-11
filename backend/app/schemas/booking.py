@@ -56,9 +56,15 @@ class BookingOut(BaseModel):
     created_at: datetime
     listing: ListingMini
     guest: GuestMini
+    review_rating: int | None = None  # the guest's rating once they have reviewed the stay
 
 
 class TripsOut(BaseModel):
     upcoming: list[BookingOut]
     past: list[BookingOut]
     cancelled: list[BookingOut]
+
+
+class ReviewIn(BaseModel):
+    rating: int = Field(ge=1, le=5)
+    comment: str = Field(min_length=10, max_length=2000)

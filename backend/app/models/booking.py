@@ -57,6 +57,8 @@ class Booking(CreatedAtMixin, Base):
     taxes: Mapped[list["BookingTax"]] = relationship(
         back_populates="booking", cascade="all, delete-orphan", order_by="BookingTax.id"
     )
+    # The guest's review of this stay, if they wrote one (reviews.booking_id is unique).
+    review: Mapped["Review | None"] = relationship(viewonly=True)  # noqa: F821
 
 
 class BookingTax(CreatedAtMixin, Base):

@@ -44,6 +44,7 @@ def get(db: Session, booking_id: int) -> Booking | None:
             selectinload(Booking.taxes),
             selectinload(Booking.listing).selectinload(Listing.photos),
             selectinload(Booking.listing).selectinload(Listing.host),
+            selectinload(Booking.review),
             selectinload(Booking.guest),
         )
     )
@@ -58,6 +59,7 @@ def for_guest(db: Session, guest_id: int) -> list[Booking]:
                 selectinload(Booking.taxes),
                 selectinload(Booking.listing).selectinload(Listing.photos),
                 selectinload(Booking.listing).selectinload(Listing.host),
+                selectinload(Booking.review),
             )
             .order_by(Booking.check_in)
         ).all()
@@ -75,6 +77,7 @@ def for_host(db: Session, host_id: int) -> list[Booking]:
                 selectinload(Booking.taxes),
                 selectinload(Booking.listing).selectinload(Listing.photos),
                 selectinload(Booking.listing).selectinload(Listing.host),
+                selectinload(Booking.review),
             )
             .order_by(Booking.check_in)
         ).all()

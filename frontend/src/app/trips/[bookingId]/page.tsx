@@ -7,8 +7,9 @@ import { notFound } from "next/navigation";
 import { Header } from "@/components/layout/header";
 import { LoginRequired } from "@/components/login-required";
 import { PriceList } from "@/components/trips/price-list";
+import { ReviewStay } from "@/components/trips/review-stay";
 import { getCurrentUser, serverApi } from "@/lib/api/server";
-import { fromISODate } from "@/lib/dates";
+import { fromISODate, todayUTC } from "@/lib/dates";
 import { placeHeading } from "@/lib/labels";
 import { guestLabel } from "@/lib/search";
 
@@ -51,6 +52,7 @@ export default async function TripPage({
   });
   if (!booking) notFound(); // missing, or not this user's booking
   const l = booking.listing;
+  const stayIsOver = booking.status === "confirmed" && booking.check_out <= todayUTC();
 
   return (
     <>
@@ -116,6 +118,15 @@ export default async function TripPage({
                 <dd className="font-mono">#{String(booking.id).padStart(6, "0")}</dd>
               </div>
             </dl>
+            {stayIsOver ? (
+              <div className="border-t border-line">
+                <ReviewStay
+                  bookingId={booking.id}
+                  city={l.city}
+                  rating={booking.review_rating ?? null}
+                />
+              </div>
+            ) : null}
             {l.is_deleted ? (
               <p className="mt-4 text-sm text-grey">
                 This listing has since been removed by the host.
