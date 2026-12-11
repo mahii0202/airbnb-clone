@@ -111,7 +111,7 @@ def _photos(manifest: dict, index: int, title: str) -> list[ListingPhoto]:
         return [ListingPhoto(url=PLACEHOLDER_PHOTO, position=0, alt=title)]
     return [
         ListingPhoto(
-            url=f"/seed/{e['file']}",
+            url=e["url"],
             position=i,
             alt=e.get("alt") or title,
             credit_name=e.get("author"),

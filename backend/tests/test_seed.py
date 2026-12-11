@@ -16,3 +16,28 @@ def test_seed_fills_an_empty_database_once(db):
     )
     assert demo_trips >= 2
     assert seed_if_empty(db) is False  # restarts never duplicate data
+
+
+def test_photo_sync_only_replaces_placeholders(db, make_user, make_listing, tmp_path, monkeypatch):
+    import json
+
+    from seed import photos_sync
+    from seed.listings_data import LISTINGS
+
+    host = make_user()
+    waiting = make_listing(host, title=LISTINGS[0].title)
+    waiting.photos[0].url = photos_sync.PLACEHOLDER_PHOTO
+    edited = make_listing(host, title=LISTINGS[1].title)  # has its own photo already
+    db.commit()
+
+    manifest = tmp_path / "photos.json"
+    entry = {"url": "https://img.example.com/x.jpg", "alt": "x", "author": "A", "author_url": "u"}
+    manifest.write_text(json.dumps({"1": [entry, entry], "2": [entry]}), "utf-8")
+    monkeypatch.setattr(photos_sync, "PHOTO_MANIFEST", manifest)
+
+    assert photos_sync.sync_photos(db) == 1
+    db.refresh(waiting)
+    db.refresh(edited)
+    assert [p.url for p in waiting.photos] == [entry["url"]] * 2
+    assert [p.url for p in edited.photos] == ["/seed/test.webp"]
+    assert photos_sync.sync_photos(db) == 0  # running again changes nothing

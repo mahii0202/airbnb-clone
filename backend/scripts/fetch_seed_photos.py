@@ -1,21 +1,22 @@
-"""Dev-only: download seed photos from Pixabay once and commit them as WebP files.
+"""Dev-only: choose seed photos from Unsplash and record them in backend/seed/photos.json.
 
 Usage (from backend/):  uv run python scripts/fetch_seed_photos.py
-Needs PIXABAY_API_KEY in backend/.env. The key is never used by the running app.
+Needs UNSPLASH_ACCESS_KEY in backend/.env. The key is never used by the running app.
 
-For each of the 70 seed listings it saves 5 landscape photos:
-  photo 1    matches the property type and destination ("villa goa beach")
-  photos 2-5 interiors and details (bedroom, living room, kitchen, bathroom, view)
-No photo is used twice. Photos are resized to 1080 px wide WebP in
-frontend/public/seed/, and credits are written to backend/seed/photos.json
-(read by the seed) and frontend/public/seed/CREDITS.md.
+For each of the 70 seed listings it picks 5 landscape photos:
+  photo 1    a home in that destination ("goa beach home"), or of that property type
+  photos 2-5 interiors (bedroom, living room, kitchen, bathroom, ...)
+No photo is used twice.
 
-Pixabay API terms: images must be downloaded and served from our own server (no
-hotlinking), and requests are limited to 100 per 60 seconds. Images are free to use
-under the Pixabay Content License; we still credit each photographer.
+Unsplash API guidelines, which this follows:
+  - Images are hotlinked: the seed stores Unsplash image URLs, nothing is downloaded.
+  - Each photo we use is reported once through its download_location endpoint.
+  - Every photo is credited as "Photo by <name> on Unsplash" with links back.
+  - Demo apps get 50 requests per hour, so the script uses about 40 searches, then
+    reports photos as the hourly limit allows. It saves progress after every step and
+    can be stopped and run again; it only does what's left.
 """
 
-import io
 import json
 import os
 import sys
@@ -24,30 +25,30 @@ from pathlib import Path
 
 import httpx
 from dotenv import load_dotenv
-from PIL import Image
 
 BACKEND = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND))
 
+from app.core.config import get_settings  # noqa: E402
 from seed.listings_data import DESTINATIONS, LISTINGS  # noqa: E402
 
-OUT_DIR = BACKEND.parent / "frontend" / "public" / "seed"
 MANIFEST = BACKEND / "seed" / "photos.json"
-CREDITS = OUT_DIR / "CREDITS.md"
-API = "https://pixabay.com/api/"
-WIDTH = 1080
+CREDITS = BACKEND.parent / "docs" / "photo-credits.md"
+API = "https://api.unsplash.com"
 PHOTOS_PER_LISTING = 5
+# Unsplash serves resized images on the fly from the same URL.
+SIZE = "&w=1080&q=75&fit=crop&auto=format"
 
 TYPE_WORDS = {
     "villa": "villa pool",
-    "house": "house",
+    "house": "house exterior",
     "cottage": "cottage",
     "cabin": "wooden cabin",
     "guesthouse": "guest house",
-    "apartment": "apartment",
-    "loft": "loft",
-    "haveli": "haveli",
-    "houseboat": "houseboat",
+    "apartment": "apartment interior",
+    "loft": "loft interior",
+    "haveli": "haveli courtyard",
+    "houseboat": "houseboat kerala",
     "tent": "glamping tent",
     "bungalow": "bungalow",
     "farmhouse": "farmhouse",
@@ -58,136 +59,167 @@ INTERIOR_QUERIES = [
     "kitchen interior",
     "bathroom interior",
     "hotel room",
-    "balcony view",
+    "cozy bedroom",
     "dining room interior",
-    "cozy interior",
+    "balcony view",
+    "modern living room",
+    "boutique hotel room",
 ]
 
 
-class Pixabay:
-    def __init__(self, key: str):
-        self.key = key
-        self.http = httpx.Client(timeout=60)
+class RateLimited(Exception):
+    pass
 
-    def search(self, query: str, page: int = 1, per_page: int = 50) -> list[dict]:
-        params = {
-            "key": self.key,
-            "q": query[:100],
-            "image_type": "photo",
-            "orientation": "horizontal",
-            "safesearch": "true",
-            "min_width": WIDTH,
-            "per_page": per_page,
-            "page": page,
-        }
-        r = self.http.get(API, params=params)
-        if r.status_code == 429:
-            time.sleep(61)  # rate limit window is 60 seconds
-            return self.search(query, page, per_page)
-        if r.status_code == 400 and "page" in r.text.lower():
-            return []  # asked for a page past the last result
+
+class Unsplash:
+    def __init__(self, key: str, utm: str):
+        self.utm = utm
+        self.http = httpx.Client(
+            base_url=API,
+            timeout=60,
+            headers={"Authorization": f"Client-ID {key}", "Accept-Version": "v1"},
+        )
+
+    def _get(self, path: str, **params) -> httpx.Response:
+        r = self.http.get(path, params=params)
+        if r.status_code in (403, 429) and r.headers.get("X-Ratelimit-Remaining") == "0":
+            raise RateLimited
         r.raise_for_status()
-        time.sleep(0.7)  # stays under 100 requests per minute
-        return r.json().get("hits", [])
+        return r
 
-    def download_webp(self, hit: dict, path: Path) -> bool:
-        """Save the photo as WebP. Returns False if it still fails after a few tries.
+    def search(self, query: str, page: int = 1) -> list[dict]:
+        r = self._get(
+            "/search/photos",
+            query=query,
+            page=page,
+            per_page=30,
+            orientation="landscape",
+            content_filter="high",
+        )
+        return r.json()["results"]
 
-        Pixabay's image server rate-limits separately from the API, so downloads are slow
-        and back off for minutes after a 429. Files already on disk are kept, so the script
-        can be stopped and run again.
-        """
-        if path.exists():
-            return True
-        for attempt in range(4):
+    def track(self, download_location: str) -> None:
+        """Tell Unsplash we used this photo (required by their API guidelines)."""
+        self._get(download_location.removeprefix(API))
+
+    def entry(self, photo: dict, title: str) -> dict:
+        ref = f"utm_source={self.utm}&utm_medium=referral"
+        return {
+            "url": photo["urls"]["raw"] + SIZE,
+            "alt": photo.get("alt_description") or title,
+            "author": photo["user"]["name"],
+            "author_url": f"{photo['user']['links']['html']}?{ref}",
+            "source_url": f"{photo['links']['html']}?{ref}",
+            "unsplash_id": photo["id"],
+            "download_location": photo["links"]["download_location"],
+            "tracked": False,
+        }
+
+
+def load_manifest() -> dict:
+    return json.loads(MANIFEST.read_text("utf-8")) if MANIFEST.exists() else {}
+
+
+def save_manifest(manifest: dict) -> None:
+    MANIFEST.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", "utf-8")
+
+
+def choose_photos(api: Unsplash, manifest: dict) -> None:
+    """Fill in listings that have no photos yet. Saves after each destination."""
+    used = {e["unsplash_id"] for entries in manifest.values() for e in entries}
+    todo = [(i, s) for i, s in enumerate(LISTINGS, start=1) if str(i) not in manifest]
+    if not todo:
+        return
+
+    interiors: list[dict] = []
+    for query in INTERIOR_QUERIES:
+        interiors.extend(api.search(query))
+    interiors = [p for p in {p["id"]: p for p in interiors}.values() if p["id"] not in used]
+    print(f"Interior pool: {len(interiors)} photos")
+
+    by_type: dict[str, list[dict]] = {}  # fallback hero searches, shared across destinations
+    by_dest: dict[str, list] = {}
+    for index, spec in todo:
+        by_dest.setdefault(spec.dest, []).append((index, spec))
+
+    for dest_key, specs in by_dest.items():
+        heroes = api.search(f"{DESTINATIONS[dest_key].photo_hint} home")
+        for index, spec in specs:
+            pick = next((p for p in heroes if p["id"] not in used), None)
+            if pick is None:
+                if spec.property_type not in by_type:
+                    words = TYPE_WORDS.get(spec.property_type, spec.property_type)
+                    by_type[spec.property_type] = api.search(words)
+                pick = next((p for p in by_type[spec.property_type] if p["id"] not in used), None)
+            chosen = [pick] if pick else []
+            for photo in interiors:
+                if len(chosen) == PHOTOS_PER_LISTING:
+                    break
+                if photo["id"] not in used and photo not in chosen:
+                    chosen.append(photo)
+            used.update(p["id"] for p in chosen)
+            manifest[str(index)] = [api.entry(p, spec.title) for p in chosen]
+            print(f"{index:3d}/{len(LISTINGS)} {spec.title} ({len(chosen)} photos)", flush=True)
+        save_manifest(manifest)
+
+
+def track_usage(api: Unsplash, manifest: dict, wait: bool) -> int:
+    """Report each chosen photo once. Returns how many are still unreported."""
+    pending = [e for entries in manifest.values() for e in entries if not e["tracked"]]
+    for n, entry in enumerate(pending, start=1):
+        while True:
             try:
-                r = self.http.get(hit["largeImageURL"], follow_redirects=True)
-                if r.status_code == 429:
-                    wait = 120 * 2**attempt
-                    print(f"  rate limited, waiting {wait} s")
-                    time.sleep(wait)
-                    continue
-                r.raise_for_status()
-                image = Image.open(io.BytesIO(r.content)).convert("RGB")
-            except (httpx.HTTPError, OSError) as exc:
-                print(f"  retry {attempt + 1} for photo {hit['id']}: {exc}")
-                time.sleep(10)
-                continue
-            height = round(image.height * WIDTH / image.width)
-            image.resize((WIDTH, height), Image.LANCZOS).save(path, "WEBP", quality=78, method=6)
-            time.sleep(3)
-            return True
-        return False
+                api.track(entry["download_location"])
+                break
+            except RateLimited:
+                save_manifest(manifest)
+                if not wait:
+                    return len(pending) - n + 1
+                print("  hourly limit reached, waiting 10 minutes", flush=True)
+                time.sleep(600)
+        entry["tracked"] = True
+        if n % 10 == 0:
+            save_manifest(manifest)
+            print(f"  reported {n}/{len(pending)}", flush=True)
+    save_manifest(manifest)
+    return 0
 
 
-def credit(hit: dict, filename: str, title: str) -> dict:
-    return {
-        "file": filename,
-        "alt": title,
-        "author": hit["user"],
-        "author_url": f"https://pixabay.com/users/{hit['user']}-{hit['user_id']}/",
-        "source_url": hit["pageURL"],
-    }
+def write_credits(manifest: dict) -> None:
+    lines = [
+        "# Photo credits",
+        "",
+        "Listing photos are from [Unsplash](https://unsplash.com), used under the",
+        "[Unsplash License](https://unsplash.com/license) and shown from Unsplash's servers.",
+        "",
+        "| Listing | Photographer | Photo |",
+        "|---|---|---|",
+    ]
+    for index, entries in manifest.items():
+        lines.extend(
+            f"| {index} | [{e['author']}]({e['author_url']}) | [Unsplash]({e['source_url']}) |"
+            for e in entries
+        )
+    CREDITS.parent.mkdir(exist_ok=True)
+    CREDITS.write_text("\n".join(lines) + "\n", "utf-8")
 
 
 def main() -> None:
     load_dotenv(BACKEND / ".env")
-    key = os.environ.get("PIXABAY_API_KEY", "").strip()
+    key = os.environ.get("UNSPLASH_ACCESS_KEY", "").strip()
     if not key:
-        sys.exit("Set PIXABAY_API_KEY in backend/.env first.")
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    api = Pixabay(key)
-    used: set[int] = set()
-    manifest: dict[str, list[dict]] = {}
-
-    # One shared pool of interior shots, so each listing gets different ones.
-    interiors: list[dict] = []
-    for query in INTERIOR_QUERIES:
-        for page in (1, 2):
-            interiors.extend(api.search(query, page))
-    interiors = list({h["id"]: h for h in interiors}.values())
-    print(f"Interior pool: {len(interiors)} photos")
-
-    for index, spec in enumerate(LISTINGS, start=1):
-        dest = DESTINATIONS[spec.dest]
-        type_words = TYPE_WORDS.get(spec.property_type, spec.property_type)
-        hero = None
-        # Most specific first, then broader searches until something unused turns up.
-        for query in (f"{type_words} {dest.photo_hint}", dest.photo_hint, type_words):
-            hero = next((h for h in api.search(query, per_page=30) if h["id"] not in used), None)
-            if hero:
-                break
-        candidates = ([hero] if hero else []) + interiors
-        entries = []
-        for hit in candidates:
-            if len(entries) == PHOTOS_PER_LISTING:
-                break
-            if hit["id"] in used:
-                continue
-            used.add(hit["id"])
-            filename = f"listing-{index:03d}-{len(entries) + 1}.webp"
-            if api.download_webp(hit, OUT_DIR / filename):
-                entries.append(credit(hit, filename, spec.title))
-        manifest[str(index)] = entries
-        print(f"{index:3d}/{len(LISTINGS)} {spec.title} ({len(entries)} photos)", flush=True)
-
-    MANIFEST.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", "utf-8")
-    lines = [
-        "# Photo credits",
-        "",
-        "Listing photos are from [Pixabay](https://pixabay.com), used under the",
-        "[Pixabay Content License](https://pixabay.com/service/license-summary/).",
-        "",
-        "| File | Photographer | Source |",
-        "|---|---|---|",
-    ]
-    for entries in manifest.values():
-        lines.extend(
-            f"| {e['file']} | [{e['author']}]({e['author_url']}) | [Pixabay]({e['source_url']}) |"
-            for e in entries
-        )
-    CREDITS.write_text("\n".join(lines) + "\n", "utf-8")
-    print(f"Saved {sum(len(v) for v in manifest.values())} photos to {OUT_DIR}")
+        sys.exit("Set UNSPLASH_ACCESS_KEY in backend/.env first.")
+    api = Unsplash(key, utm=get_settings().app_name.lower())
+    manifest = load_manifest()
+    try:
+        choose_photos(api, manifest)
+    except RateLimited:
+        save_manifest(manifest)
+        sys.exit("Hourly request limit reached while searching. Run again in an hour.")
+    write_credits(manifest)
+    left = track_usage(api, manifest, wait="--no-wait" not in sys.argv)
+    total = sum(len(v) for v in manifest.values())
+    print(f"{total} photos chosen for {len(manifest)} listings; {left} still to report.")
 
 
 if __name__ == "__main__":
