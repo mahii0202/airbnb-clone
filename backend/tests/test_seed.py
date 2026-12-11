@@ -18,6 +18,18 @@ def test_seed_fills_an_empty_database_once(db):
     assert seed_if_empty(db) is False  # restarts never duplicate data
 
 
+def test_seed_has_two_superhosts_and_sync_is_idempotent(db):
+    from app.repositories.listings import superhost_ids
+    from app.services.listings import SUPERHOST_MIN_RATING, SUPERHOST_MIN_REVIEWS
+    from seed.superhosts import SUPERHOST_EMAILS, apply_superhosts
+
+    seed_if_empty(db)
+    hosts = {u.id: u.email for u in db.scalars(select(User))}
+    found = superhost_ids(db, set(hosts), SUPERHOST_MIN_RATING, SUPERHOST_MIN_REVIEWS)
+    assert sorted(hosts[i] for i in found) == sorted(SUPERHOST_EMAILS)
+    assert apply_superhosts(db) == 0  # already Superhosts: nothing to change
+
+
 def test_photo_sync_only_replaces_placeholders(db, make_user, make_listing, tmp_path, monkeypatch):
     import json
 

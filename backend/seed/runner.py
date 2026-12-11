@@ -354,6 +354,9 @@ def seed(db: Session) -> None:
     listings = _make_listings(db, hosts, rng)
     rules = list(db.scalars(select(TaxRule).order_by(TaxRule.id)))
     _make_bookings_and_reviews(db, listings, hosts, guests, rules, rng, today, now)
+    from seed.superhosts import apply_superhosts  # imports this module, so import late
+
+    apply_superhosts(db)
 
     # Demo guest's wishlist.
     saved = (0, 9, 18, 35, 52)

@@ -25,11 +25,18 @@ type Props = {
   sizes?: string;
 };
 
+/** "Guest favourite" (white pill) wins over "Superhost" (dark pill), as on Airbnb's cards. */
 function Badge({ listing }: { listing: Card }) {
-  if (!listing.is_guest_favourite) return null;
+  const favourite = listing.is_guest_favourite;
+  if (!favourite && !listing.is_superhost) return null;
   return (
-    <span className="absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-[13px] font-semibold text-ink shadow-sm">
-      Guest favourite
+    <span
+      className={cn(
+        "absolute top-3 left-3 rounded-full px-3 py-1 text-[13px] font-semibold shadow-sm",
+        favourite ? "bg-white/95 text-ink" : "bg-ink/85 text-white",
+      )}
+    >
+      {favourite ? "Guest favourite" : "Superhost"}
     </span>
   );
 }

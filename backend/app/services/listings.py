@@ -35,7 +35,9 @@ SUPERHOST_MIN_REVIEWS = 10
 # ---------- presentation helpers ----------
 
 
-def to_card(listing: Listing, rating: tuple[float, int] | None) -> ListingCard:
+def to_card(
+    listing: Listing, rating: tuple[float, int] | None, superhost: bool = False
+) -> ListingCard:
     avg, count = rating if rating else (None, 0)
     return ListingCard(
         **{f: getattr(listing, f) for f in _CARD_FIELDS},
@@ -46,6 +48,7 @@ def to_card(listing: Listing, rating: tuple[float, int] | None) -> ListingCard:
             and avg >= GUEST_FAVOURITE_MIN_RATING
             and count >= GUEST_FAVOURITE_MIN_REVIEWS
         ),
+        is_superhost=superhost,
         photos=[PhotoOut.model_validate(p) for p in listing.photos],
     )
 
@@ -70,7 +73,10 @@ _CARD_FIELDS = [
 
 def cards(db: Session, listings: list[Listing]) -> list[ListingCard]:
     rating_map = listings_repo.ratings(db, [x.id for x in listings])
-    return [to_card(x, rating_map.get(x.id)) for x in listings]
+    superhosts = listings_repo.superhost_ids(
+        db, {x.host_id for x in listings}, SUPERHOST_MIN_RATING, SUPERHOST_MIN_REVIEWS
+    )
+    return [to_card(x, rating_map.get(x.id), x.host_id in superhosts) for x in listings]
 
 
 def host_summary(db: Session, host: User) -> HostSummary:
@@ -83,11 +89,8 @@ def host_summary(db: Session, host: User) -> HostSummary:
         listing_count=listing_count,
         review_count=review_count,
         rating=rating,
-        is_superhost=bool(
-            rating is not None
-            and rating >= SUPERHOST_MIN_RATING
-            and review_count >= SUPERHOST_MIN_REVIEWS
-        ),
+        is_superhost=host.id
+        in listings_repo.superhost_ids(db, {host.id}, SUPERHOST_MIN_RATING, SUPERHOST_MIN_REVIEWS),
     )
 
 

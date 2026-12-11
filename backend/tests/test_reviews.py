@@ -96,3 +96,29 @@ def test_review_validation(stay, make_client, body):
     booking = stay(-5, -2)
     r = make_client(stay.guest).post(f"/api/v1/bookings/{booking.id}/review", json=body)
     assert r.status_code == 422
+
+
+def _review_stays(stay, make_client, ratings):
+    client = make_client(stay.guest)
+    for i, rating in enumerate(ratings):
+        booking = stay(-100 + i * 5, -98 + i * 5)
+        body = {"rating": rating, "comment": "A review long enough to count."}
+        assert client.post(f"/api/v1/bookings/{booking.id}/review", json=body).status_code == 201
+    return client
+
+
+def test_superhost_needs_ten_reviews_averaging_4_8(stay, make_client):
+    client = _review_stays(stay, make_client, [5] * 9)
+    url = f"/api/v1/listings/{stay.listing.id}"
+    assert client.get(url).json()["host"]["is_superhost"] is False  # only 9 reviews
+
+    _review_stays(stay, make_client, [4])  # 10 reviews, average 4.9
+    detail = client.get(url).json()
+    assert detail["host"]["is_superhost"] is True and detail["is_superhost"] is True
+    cards = client.get("/api/v1/listings").json()["items"]
+    assert [c["is_superhost"] for c in cards if c["id"] == stay.listing.id] == [True]
+
+
+def test_low_average_is_not_superhost(stay, make_client):
+    client = _review_stays(stay, make_client, [5] * 8 + [3, 3])  # average 4.6
+    assert client.get(f"/api/v1/listings/{stay.listing.id}").json()["is_superhost"] is False

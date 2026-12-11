@@ -611,6 +611,11 @@ export interface components {
             review_count: number;
             /** Is Guest Favourite */
             is_guest_favourite: boolean;
+            /**
+             * Is Superhost
+             * @default false
+             */
+            is_superhost: boolean;
             /** Photos */
             photos: components["schemas"]["PhotoOut"][];
             /** Stay Total */
@@ -681,6 +686,11 @@ export interface components {
             review_count: number;
             /** Is Guest Favourite */
             is_guest_favourite: boolean;
+            /**
+             * Is Superhost
+             * @default false
+             */
+            is_superhost: boolean;
             /** Photos */
             photos: components["schemas"]["PhotoOut"][];
             /** Stay Total */
@@ -724,6 +734,11 @@ export interface components {
             review_count: number;
             /** Is Guest Favourite */
             is_guest_favourite: boolean;
+            /**
+             * Is Superhost
+             * @default false
+             */
+            is_superhost: boolean;
             /** Photos */
             photos: components["schemas"]["PhotoOut"][];
             /** Stay Total */

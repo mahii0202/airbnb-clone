@@ -273,6 +273,9 @@ The image keeps the database at `/data/app.db`, so mount a volume to keep data b
 
 - **API:** `fly deploy` from `backend/` (config in `backend/fly.toml`). Secrets: `fly secrets set JWT_SECRET=...`.
   One machine with the volume `staybnb_data` mounted at `/data`; a single uvicorn worker owns the SQLite file.
+- **Older databases:** a database seeded before photos or Superhosts existed is brought up to date with
+  `python -m seed.photos_sync` and `python -m seed.superhosts` (both only touch seeded data and are safe
+  to run twice; on Fly: `fly ssh console -C "python -m seed.superhosts"`).
 - **Web:** Vercel project with root directory `frontend` and the environment variable `BACKEND_URL` pointing
   at the API.
 
@@ -296,6 +299,10 @@ The image keeps the database at `/data/app.db`, so mount a volume to keep data b
 - **Soft delete.** Deleting a listing sets `deleted_at`; it disappears from search and the host's table, but
   past bookings and reviews keep pointing at it. Deleting is refused (409) while the listing has upcoming
   confirmed stays, because guests would lose their booking.
+- **Badges are computed from reviews, never stored.** A listing is a *Guest favourite* at 4.9+ from 5+
+  reviews; a host is a *Superhost* at 4.8+ across 10+ reviews of all their listings (Airbnb's rating bar;
+  its stay-count and cancellation-rate rules are not modelled). Two seeded hosts, including
+  `host@demo.com`, are Superhosts. Guests can review a stay once, after checkout.
 - **Availability.** Stays are half-open ranges: the checkout day is free for the next guest's check-in.
 - **Demo data.** A deterministic seed creates 12 users, 70 listings in 30 cities across 9 countries, about 600
   past and upcoming bookings and 400 reviews; listing ratings are averages of their reviews.

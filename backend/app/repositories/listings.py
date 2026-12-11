@@ -166,6 +166,20 @@ def host_stats(db: Session, host_id: int) -> tuple[int, float | None, int]:
     return listing_count or 0, (round(float(avg), 2) if avg is not None else None), count
 
 
+def superhost_ids(db: Session, host_ids: set[int], min_rating: float, min_reviews: int) -> set[int]:
+    """The hosts among host_ids whose reviews, across all their listings, meet the bar."""
+    if not host_ids:
+        return set()
+    rows = db.execute(
+        select(Listing.host_id)
+        .join(Review, Review.listing_id == Listing.id)
+        .where(Listing.host_id.in_(host_ids))
+        .group_by(Listing.host_id)
+        .having(func.avg(Review.rating) >= min_rating, func.count(Review.id) >= min_reviews)
+    ).scalars()
+    return set(rows)
+
+
 def amenities_by_codes(db: Session, codes: list[str]) -> list[Amenity]:
     return list(db.scalars(select(Amenity).where(Amenity.code.in_(codes))).all())
 

@@ -49,6 +49,7 @@ class ListingCard(ApiModel):
     rating: float | None
     review_count: int
     is_guest_favourite: bool
+    is_superhost: bool = False  # the listing's host is a Superhost
     photos: list[PhotoOut]
     # Set only when the search had dates: the full price of that stay (fees and taxes included)
     # in paise, so cards can show "₹X for N nights" the way Airbnb does.
