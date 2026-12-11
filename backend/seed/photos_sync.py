@@ -2,7 +2,8 @@
 
 Usage:  python -m seed.photos_sync
 It only touches seeded listings (matched by title) whose photos are still just the
-placeholder, so host edits, bookings and reviews are left alone. Safe to run twice.
+placeholder, or whose cover photo was re-chosen while the rest of their photos are still
+exactly the seed's. Host edits, bookings and reviews are left alone. Safe to run twice.
 """
 
 import json
@@ -31,8 +32,14 @@ def sync_photos(db: Session) -> int:
         listing = by_title.get(spec.title)
         if listing is None or str(index) not in manifest:
             continue
-        if [p.url for p in listing.photos] != [PLACEHOLDER_PHOTO]:
-            continue  # already has real photos, or the host changed them
+        current = [p.url for p in listing.photos]
+        wanted = [e["url"] for e in manifest[str(index)]]
+        if current == wanted:
+            continue
+        # Only the seed cover differs, so the host hasn't edited them: swap in the new cover.
+        new_cover = len(current) == len(wanted) >= 2 and current[1:] == wanted[1:]
+        if current != [PLACEHOLDER_PHOTO] and not new_cover:
+            continue  # the host changed the photos
         listing.photos.clear()
         db.flush()  # remove the placeholder row first so position 0 is free
         listing.photos = _photos(manifest, index, spec.title)

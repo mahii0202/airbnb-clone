@@ -105,3 +105,43 @@ def _write(data):
     path = Path(tempfile.mkdtemp()) / "photos.json"
     path.write_text(json.dumps(data), "utf-8")
     return path
+
+
+def test_photo_sync_swaps_a_rechosen_cover_but_not_host_photos(
+    db, make_user, make_listing, tmp_path, monkeypatch
+):
+    import json
+
+    from app.models import ListingPhoto
+    from seed import photos_sync
+    from seed.listings_data import LISTINGS
+
+    host = make_user()
+    seeded = make_listing(host, title=LISTINGS[0].title)
+    edited = make_listing(host, title=LISTINGS[1].title)
+    for listing in (seeded, edited):
+        listing.photos.clear()
+    db.flush()
+    seeded.photos = [
+        ListingPhoto(url=u, position=i, alt="x") for i, u in enumerate(["old", "r1", "r2"])
+    ]
+    edited.photos = [
+        ListingPhoto(url=u, position=i, alt="x") for i, u in enumerate(["old", "mine"])
+    ]
+    db.commit()
+
+    def e(url):
+        return {"url": url, "alt": "x", "author": "A", "author_url": "u"}
+
+    manifest = tmp_path / "photos.json"
+    manifest.write_text(
+        json.dumps({"1": [e("new"), e("r1"), e("r2")], "2": [e("new"), e("r1")]}), "utf-8"
+    )
+    monkeypatch.setattr(photos_sync, "PHOTO_MANIFEST", manifest)
+
+    assert photos_sync.sync_photos(db) == 1
+    db.refresh(seeded)
+    db.refresh(edited)
+    assert [p.url for p in seeded.photos] == ["new", "r1", "r2"]
+    assert [p.url for p in edited.photos] == ["old", "mine"]
+    assert photos_sync.sync_photos(db) == 0

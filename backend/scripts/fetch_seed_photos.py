@@ -21,6 +21,7 @@ Unsplash API guidelines, which this follows:
 
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -55,7 +56,7 @@ TYPE_WORDS = {
     "haveli": "haveli courtyard",
     "houseboat": "houseboat kerala",
     "tent": "glamping tent",
-    "bungalow": "bungalow",
+    "bungalow": "bungalow house garden",
     "farmhouse": "farmhouse",
 }
 INTERIOR_QUERIES = [
@@ -70,6 +71,34 @@ INTERIOR_QUERIES = [
     "modern living room",
     "boutique hotel room",
 ]
+
+
+# A cover must look like a place to stay. Unsplash's descriptions are machine-written
+# ("baked bread", "a dock in the ocean"), so covers are checked against them.
+HOME_WORDS = re.compile(
+    r"house|home|cabin|cottage|villa|room|bed|living|kitchen|tent|dome|building|hut|bungalow|"
+    r"apartment|interior|loft|pool|farm|boat|haveli|courtyard|terrace|balcony|porch|chalet|"
+    r"mansion|hotel|patio",
+    re.I,
+)
+NOT_HOME = re.compile(
+    r"\b(bread|food|cake|dessert|basket|flowers?|petal\w*|ball|motorcycle|car|dock|person|"
+    r"people|woman|man|child|dog|cat|restaurant|trailer)\b",
+    re.I,
+)
+# Flats and lofts use an interior shot as their cover, so furniture counts as a home.
+INTERIOR_WORDS = re.compile(r"sofa|couch|table|chair|dining|staircase|hallway|window", re.I)
+WATER = re.compile(r"\b(ocean|sea|water|lagoon|dock|over-water)\b", re.I)
+
+
+def good_cover(alt: str | None, property_type: str) -> bool:
+    alt = alt or ""
+    if property_type == "bungalow" and WATER.search(alt):
+        return False  # "bungalow" searches return Maldives water villas
+    homely = HOME_WORDS.search(alt) or (
+        property_type in ("apartment", "loft") and INTERIOR_WORDS.search(alt)
+    )
+    return bool(homely) and not NOT_HOME.search(alt)
 
 
 class RateLimited(Exception):
@@ -186,7 +215,15 @@ class HeroPicker:
         words = TYPE_WORDS.get(property_type, property_type)
         while True:
             results = self.results.setdefault(property_type, [])
-            photo = next((p for p in results if p["id"] not in self.used), None)
+            photo = next(
+                (
+                    p
+                    for p in results
+                    if p["id"] not in self.used
+                    and good_cover(p.get("alt_description"), property_type)
+                ),
+                None,
+            )
             if photo:
                 self.used.add(photo["id"])
                 return photo
@@ -213,6 +250,26 @@ def repick_heroes(api: Unsplash, manifest: dict) -> None:
             entries[0] = api.entry(pick, spec.title)
     save_manifest(manifest)
     print(f"New cover photos for {len(manifest)} listings")
+
+
+def fix_covers(api: Unsplash, manifest: dict) -> None:
+    """Replace extra listings' covers that don't look like a place to stay."""
+    used = {e["unsplash_id"] for entries in manifest.values() for e in entries}
+    heroes = HeroPicker(api, used)
+    fixed = 0
+    for index, spec in enumerate(SPECS, start=1):
+        entries = manifest.get(str(index))
+        if index <= len(LISTINGS) or not entries:
+            continue
+        if good_cover(entries[0].get("alt"), spec.property_type):
+            continue
+        pick = heroes.pick(spec.property_type)
+        if pick:
+            print(f"{index:3d} {entries[0]['alt'][:40]!r} -> {pick.get('alt_description')!r}")
+            entries[0] = api.entry(pick, spec.title)
+            fixed += 1
+            save_manifest(manifest)
+    print(f"Replaced {fixed} cover photos")
 
 
 def track_usage(api: Unsplash, manifest: dict, wait: bool) -> int:
@@ -266,6 +323,8 @@ def main() -> None:
     try:
         if "--repick-heroes" in sys.argv:
             repick_heroes(api, manifest)
+        if "--fix-covers" in sys.argv:
+            fix_covers(api, manifest)
         choose_photos(api, manifest)
     except RateLimited:
         save_manifest(manifest)
