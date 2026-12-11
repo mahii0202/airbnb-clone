@@ -267,8 +267,8 @@ cd backend && rm app.db* && uv run python -m seed.runner # rebuild the demo data
 
 ```bash
 cd backend
-docker build -t staybnb-api .
-docker run -p 8080:8080 -v staybnb-data:/data -e JWT_SECRET=<long-random-string> staybnb-api
+docker build -t mybnb-api .
+docker run -p 8080:8080 -v mybnb-data:/data -e JWT_SECRET=<long-random-string> mybnb-api
 # then run the frontend with BACKEND_URL=http://localhost:8080
 ```
 
