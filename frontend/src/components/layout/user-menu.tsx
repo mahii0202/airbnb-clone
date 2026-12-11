@@ -16,13 +16,14 @@ import {
 const itemClass = "cursor-pointer rounded-none px-4 py-3 text-sm focus:bg-wash";
 const comingSoon = () => toast("Coming soon");
 
-export function UserMenu() {
+/** Right side of the header. `hosting`: shown on host pages, links back to travelling. */
+export function UserMenu({ hosting = false }: { hosting?: boolean }) {
   const { user, openAuth, logout, openLocale } = useApp();
 
   return (
     <div className="flex items-center gap-1">
       <Link
-        href="/hosting"
+        href={hosting ? "/" : "/hosting"}
         onClick={(e) => {
           if (!user) {
             e.preventDefault();
@@ -31,7 +32,7 @@ export function UserMenu() {
         }}
         className="hidden rounded-full px-4 py-3 text-[15px] font-semibold hover:bg-wash lg:block"
       >
-        {user ? "Switch to hosting" : "Become a host"}
+        {hosting ? "Switch to travelling" : user ? "Switch to hosting" : "Become a host"}
       </Link>
       {user ? (
         <Link
