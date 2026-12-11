@@ -11,6 +11,7 @@ import {
   Landmark,
   Lock,
   MapPin,
+  Navigation,
   Search,
   Ship,
   Tent,
@@ -25,8 +26,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 
 import { Logo } from "@/components/layout/logo";
+import { Modal } from "@/components/modal";
 import { useApp } from "@/components/providers";
 import { api, errorMessage, type Schemas } from "@/lib/api/client";
 import { propertyName, PROPERTY_TYPES } from "@/lib/labels";
@@ -81,25 +84,56 @@ const PLACE_ICONS: Record<string, LucideIcon> = {
 
 type Step =
   | "start"
+  | "step1"
   | "address"
   | "pin"
   | "type"
   | "privacy"
   | "basics"
+  | "step2"
   | "amenities"
   | "photos"
   | "title"
   | "description"
+  | "step3"
   | "price"
   | "review";
 
 // Airbnb's three stages: tell us about your place, make it stand out, finish up.
 const STAGES: Step[][] = [
-  ["start", "address", "pin", "type", "privacy", "basics"],
-  ["amenities", "photos", "title", "description"],
-  ["price", "review"],
+  ["start", "step1", "address", "pin", "type", "privacy", "basics"],
+  ["step2", "amenities", "photos", "title", "description"],
+  ["step3", "price", "review"],
 ];
 const STEPS = STAGES.flat();
+
+// Photos from the seed set (Unsplash), shown on the start page and the stage intros.
+const unsplash = (id: string) =>
+  `https://images.unsplash.com/${id}?ixlib=rb-4.1.0&w=1080&q=75&fit=crop&auto=format`;
+const START_PHOTO = unsplash("photo-1570129477492-45c003edd2be");
+const INTROS: Record<
+  "step1" | "step2" | "step3",
+  { n: number; title: string; text: string; photo: string }
+> = {
+  step1: {
+    n: 1,
+    title: "Tell us about your place",
+    text: "In this step, we'll ask you which type of property you have and if guests will book the entire place or just a room. Then let us know the location and how many guests can stay.",
+    photo: unsplash("photo-1705321963943-de94bb3f0dd3"),
+  },
+  step2: {
+    n: 2,
+    title: "Make your place stand out",
+    text: "In this step, you'll add some of the amenities your place offers, plus 3 or more photos. Then you'll create a title and description.",
+    photo: unsplash("photo-1566665797739-1674de7a421a"),
+  },
+  step3: {
+    n: 3,
+    title: "Finish up and publish",
+    text: "Finally, you'll set your nightly price. Answer a few quick questions and publish when you're ready.",
+    photo: unsplash("photo-1618221118493-9cfa1a1c00da"),
+  },
+};
 
 type Draft = { step: Step; form: ListingForm };
 
@@ -203,6 +237,25 @@ export default function HostSetup({
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [published, setPublished] = useState<number | null>(null);
+  const [addressOpen, setAddressOpen] = useState(false);
+
+  function useMyLocation() {
+    if (!navigator.geolocation) {
+      toast("Your browser can't share its location");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const lat = Number(coords.latitude.toFixed(5));
+        const lng = Number(coords.longitude.toFixed(5));
+        set({ lat, lng });
+        toast("Location found. Confirm your address on the next steps.");
+        setAddressOpen(false);
+        go("step1");
+      },
+      () => toast("Couldn't get your location. Type your address instead."),
+    );
+  }
 
   useEffect(() => {
     if (published === null) localStorage.setItem(DRAFT_KEY, JSON.stringify({ step, form }));
@@ -289,48 +342,98 @@ export default function HostSetup({
             <p className="mt-6 text-lg text-grey">
               It&apos;s easy to create a great listing. Let&apos;s start with your address.
             </p>
-            <label className="mt-10 flex items-center gap-3 rounded-full border border-[#b0b0b0] px-6 py-4 focus-within:border-ink focus-within:ring-1 focus-within:ring-ink">
+            <button
+              type="button"
+              onClick={() => setAddressOpen(true)}
+              className="mt-10 flex w-full items-center gap-3 rounded-full border border-[#b0b0b0] px-6 py-4 text-left hover:border-ink"
+            >
               <Search className="size-5 shrink-0" />
-              <span className="sr-only">Street address</span>
-              <input
-                autoFocus
-                autoComplete="street-address"
-                value={form.street_address}
-                maxLength={200}
-                onChange={(e) => set({ street_address: e.target.value })}
-                onKeyDown={(e) => e.key === "Enter" && !blocked && go("address")}
-                placeholder="Enter your address"
-                className="w-full bg-transparent text-base outline-none"
-              />
-            </label>
-            <ol className="mt-10 space-y-4 text-left">
-              {[
-                [
-                  "Tell us about your place",
-                  "Where it is, what kind of place it is and how many guests it fits.",
-                ],
-                [
-                  "Make it stand out",
-                  "Add amenities, at least 3 photos, a title and a description.",
-                ],
-                ["Finish up and publish", "Choose a nightly price, check everything and publish."],
-              ].map(([title, text], i) => (
-                <li key={title} className="flex gap-4">
-                  <span className="text-lg font-semibold">{i + 1}</span>
-                  <span>
-                    <span className="block text-base font-semibold">{title}</span>
-                    <span className="text-sm text-grey">{text}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
+              <span className={cn("truncate text-base", !form.street_address && "text-grey")}>
+                {form.street_address || "Enter your address"}
+              </span>
+            </button>
+            <Modal
+              open={addressOpen}
+              onOpenChange={setAddressOpen}
+              title="Enter your address"
+              className="max-w-[720px]"
+            >
+              <label className="flex items-center gap-3 border-b border-line-soft pb-4">
+                <Search className="size-5 shrink-0" />
+                <span className="sr-only">Street address</span>
+                <input
+                  autoFocus
+                  autoComplete="street-address"
+                  value={form.street_address}
+                  maxLength={200}
+                  onChange={(e) => set({ street_address: e.target.value })}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !blocked) {
+                      setAddressOpen(false);
+                      go("step1");
+                    }
+                  }}
+                  placeholder="Enter your address"
+                  className="w-full bg-transparent text-base outline-none"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={useMyLocation}
+                className="flex w-full items-center gap-4 border-b border-line-soft py-4 text-left text-base font-semibold"
+              >
+                <span className="flex size-12 items-center justify-center rounded-xl bg-wash">
+                  <Navigation className="size-5" />
+                </span>
+                Use my current location
+              </button>
+              {form.street_address.trim().length >= 3 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddressOpen(false);
+                    go("step1");
+                  }}
+                  className="mt-6 w-full rounded-lg bg-ink py-3 text-base font-semibold text-white hover:bg-black"
+                >
+                  Continue with &ldquo;{form.street_address}&rdquo;
+                </button>
+              ) : null}
+            </Modal>
           </div>
-          <div className="relative hidden aspect-square overflow-hidden rounded-[48px] bg-gradient-to-br from-[#ff385c] via-[#e61e4d] to-[#bd1e59] md:block">
-            <House className="absolute inset-0 m-auto size-1/2 text-white/90" strokeWidth={1} />
+          <div className="relative hidden aspect-square overflow-hidden rounded-[48px] md:block">
+            <Image
+              src={START_PHOTO}
+              alt="A house with a garden"
+              fill
+              sizes="50vw"
+              className="object-cover"
+              priority
+            />
           </div>
         </div>
       );
       break;
+    case "step1":
+    case "step2":
+    case "step3": {
+      const intro = INTROS[step];
+      body = (
+        <div className="grid items-center gap-12 md:grid-cols-2">
+          <div>
+            <p className="text-lg font-semibold">Step {intro.n}</p>
+            <h1 className="mt-4 text-[40px] leading-[1.1] font-semibold tracking-tight md:text-[48px]">
+              {intro.title}
+            </h1>
+            <p className="mt-6 text-lg">{intro.text}</p>
+          </div>
+          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
+            <Image src={intro.photo} alt="" fill sizes="50vw" className="object-cover" />
+          </div>
+        </div>
+      );
+      break;
+    }
     case "address":
       body = (
         <>
@@ -648,7 +751,7 @@ export default function HostSetup({
       <div
         className={cn(
           "mx-auto w-full pt-6 pb-40",
-          step === "start" ? "max-w-[1120px]" : "max-w-[640px]",
+          step === "start" || step in INTROS ? "max-w-[1120px]" : "max-w-[640px]",
         )}
       >
         {body}

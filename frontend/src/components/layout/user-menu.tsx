@@ -2,8 +2,10 @@
 
 import { CircleHelp, CircleUserRound, Globe, Menu } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { toast } from "sonner";
 
+import { HostStartModal } from "@/components/hosting/host-start-modal";
 import { useApp } from "@/components/providers";
 import {
   DropdownMenu,
@@ -19,15 +21,22 @@ const comingSoon = () => toast("Coming soon");
 /** Right side of the header. `hosting`: shown on host pages, links back to travelling. */
 export function UserMenu({ hosting = false }: { hosting?: boolean }) {
   const { user, openAuth, logout, openLocale } = useApp();
+  // Guests who don't host yet choose what to host first, as on Airbnb.
+  const [hostStart, setHostStart] = useState(false);
+  const becomeHost = !hosting && !user?.is_host;
 
   return (
     <div className="flex items-center gap-1">
+      <HostStartModal open={hostStart} onOpenChange={setHostStart} />
       <Link
         href={hosting ? "/" : user?.is_host ? "/hosting" : "/become-a-host"}
         onClick={(e) => {
           if (!user) {
             e.preventDefault();
             openAuth("login");
+          } else if (becomeHost) {
+            e.preventDefault();
+            setHostStart(true);
           }
         }}
         className="hidden rounded-full px-4 py-3 text-[15px] font-semibold hover:bg-wash lg:block"
@@ -92,7 +101,13 @@ export function UserMenu({ hosting = false }: { hosting?: boolean }) {
                 </DropdownMenuItem>
               ) : (
                 <DropdownMenuItem asChild className={`${itemClass} block`}>
-                  <Link href="/become-a-host">
+                  <Link
+                    href="/become-a-host"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setHostStart(true);
+                    }}
+                  >
                     <span className="block font-semibold">Become a host</span>
                     <span className="mt-0.5 block text-xs text-grey">
                       It&apos;s easy to start hosting and earn extra income.
