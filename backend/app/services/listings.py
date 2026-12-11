@@ -13,6 +13,7 @@ from app.repositories import taxes as taxes_repo
 from app.schemas.listing import (
     AvailabilityOut,
     BookedRange,
+    HostListingDetail,
     HostListingOut,
     HostSummary,
     ListingCard,
@@ -277,6 +278,18 @@ def delete(db: Session, user: User, listing_id: int) -> None:
         )
     listing.deleted_at = datetime.now(UTC).replace(tzinfo=None)
     db.commit()
+
+
+def host_detail(db: Session, user: User, listing_id: int) -> HostListingDetail:
+    """The host's own view of a listing, with the private address. Other users get 404."""
+    listing = get_listing_or_404(db, listing_id)
+    if listing.host_id != user.id:
+        raise NotFound("Listing")
+    return HostListingDetail(
+        **detail(db, listing_id).model_dump(),
+        street_address=listing.street_address,
+        postal_code=listing.postal_code,
+    )
 
 
 def host_listings(db: Session, user: User) -> list[HostListingOut]:

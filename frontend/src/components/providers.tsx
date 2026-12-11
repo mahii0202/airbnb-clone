@@ -26,6 +26,8 @@ type AppState = {
   setUser: (user: User | null) => void;
   openAuth: (mode?: AuthMode) => void;
   logout: () => Promise<void>;
+  /** Reload the signed-in user (e.g. after publishing a first listing makes them a host). */
+  refreshUser: () => Promise<void>;
   currency: DisplayCurrency;
   currencies: Currency[];
   setCurrency: (code: string) => void;
@@ -115,6 +117,11 @@ export function Providers({
     [router],
   );
 
+  const refreshUser = useCallback(async () => {
+    const { data } = await api.GET("/api/v1/auth/me");
+    setUser(data ?? null);
+  }, []);
+
   const logout = useCallback(async () => {
     await api.POST("/api/v1/auth/logout");
     setUser(null);
@@ -129,6 +136,7 @@ export function Providers({
       setUser,
       openAuth: (mode = "login") => setAuthMode(mode),
       logout,
+      refreshUser,
       currency,
       currencies,
       setCurrency,
@@ -137,7 +145,17 @@ export function Providers({
       savedLoaded,
       toggleSaved,
     }),
-    [user, logout, currency, currencies, setCurrency, savedIds, savedLoaded, toggleSaved],
+    [
+      user,
+      logout,
+      refreshUser,
+      currency,
+      currencies,
+      setCurrency,
+      savedIds,
+      savedLoaded,
+      toggleSaved,
+    ],
   );
 
   return (

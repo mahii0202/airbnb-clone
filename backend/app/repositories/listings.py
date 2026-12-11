@@ -26,10 +26,18 @@ class SearchFilters:
     amenities: list[str] | None = None
 
 
-def destinations(db: Session) -> list[tuple[str, str, str, int]]:
-    """Each city with listings, most listings first: (city, region, country, count)."""
+def destinations(db: Session) -> list[tuple[str, str, str, int, float, float]]:
+    """Each city with listings, most listings first:
+    (city, region, country, count, average lat, average lng)."""
     query = (
-        select(Listing.city, Listing.region, Listing.country, func.count())
+        select(
+            Listing.city,
+            Listing.region,
+            Listing.country,
+            func.count(),
+            func.avg(Listing.lat),
+            func.avg(Listing.lng),
+        )
         .where(Listing.deleted_at.is_(None))
         .group_by(Listing.city, Listing.region, Listing.country)
         .order_by(func.count().desc(), Listing.city)
@@ -151,6 +159,11 @@ def ratings(db: Session, listing_ids: list[int]) -> dict[int, tuple[float, int]]
         .group_by(Review.listing_id)
     ).all()
     return {lid: (round(float(avg), 2), count) for lid, avg, count in rows}
+
+
+def has_hosted(db: Session, user_id: int) -> bool:
+    """True once the user has published any listing, even one they later deleted."""
+    return bool(db.scalar(select(exists().where(Listing.host_id == user_id))))
 
 
 def host_stats(db: Session, host_id: int) -> tuple[int, float | None, int]:

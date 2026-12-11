@@ -2,6 +2,7 @@
 
 import { Globe } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 import { useApp } from "@/components/providers";
 import { APP_NAME } from "@/config/site";
@@ -25,6 +26,8 @@ const COLUMNS = [
 
 export function Footer() {
   const { currency, openLocale } = useApp();
+  // The listing setup is a focused, full-screen flow with its own bottom bar.
+  if (usePathname().startsWith("/become-a-host")) return null;
 
   return (
     <footer className="mt-auto border-t border-line-soft bg-wash text-sm">

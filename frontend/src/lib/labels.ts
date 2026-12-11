@@ -1,3 +1,19 @@
+/** Every property type a listing can have, in the order hosts and filters show them. */
+export const PROPERTY_TYPES = [
+  "house",
+  "apartment",
+  "villa",
+  "cottage",
+  "cabin",
+  "bungalow",
+  "guesthouse",
+  "haveli",
+  "loft",
+  "farmhouse",
+  "houseboat",
+  "tent",
+] as const;
+
 const PROPERTY_NAMES: Record<string, string> = {
   apartment: "Flat",
   flat: "Flat",
@@ -13,6 +29,7 @@ const PROPERTY_NAMES: Record<string, string> = {
   farmhouse: "Farm stay",
   loft: "Loft",
   guesthouse: "Guest house",
+  tent: "Tent",
 };
 
 export function propertyName(type: string) {

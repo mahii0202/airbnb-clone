@@ -3,7 +3,9 @@ from sqlalchemy.orm import Session
 from app.core.errors import Conflict, Unauthorized
 from app.core.security import hash_password, verify_password
 from app.models import User
+from app.repositories import listings as listings_repo
 from app.repositories import users as users_repo
+from app.schemas.auth import UserOut
 
 
 def signup(db: Session, name: str, email: str, password: str) -> User:
@@ -22,3 +24,10 @@ def login(db: Session, email: str, password: str) -> User:
     if user is None or not verify_password(password, user.password_hash):
         raise Unauthorized("Email or password is incorrect")
     return user
+
+
+def to_out(db: Session, user: User) -> UserOut:
+    """A user becomes a host by publishing a listing, and stays one (as on Airbnb), so a
+    host who removes every listing keeps access to their past reservations."""
+    is_host = listings_repo.has_hosted(db, user.id)
+    return UserOut.model_validate(user).model_copy(update={"is_host": is_host})

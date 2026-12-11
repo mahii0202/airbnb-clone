@@ -22,3 +22,6 @@ class UserOut(ApiModel):
     email: str
     avatar_url: str | None
     created_at: datetime
+    is_host: bool = (
+        False  # has at least one listing: "Switch to hosting" instead of "Become a host"
+    )

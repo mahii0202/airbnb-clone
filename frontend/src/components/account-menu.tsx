@@ -32,8 +32,8 @@ export function AccountMenu() {
         </span>
       </div>
       <div className="divide-y divide-line-soft">
-        <Link href="/hosting" className="block">
-          <Row icon={Home}>Manage listings</Row>
+        <Link href={user.is_host ? "/hosting" : "/become-a-host"} className="block">
+          <Row icon={Home}>{user.is_host ? "Manage listings" : "Become a host"}</Row>
         </Link>
         <button onClick={() => openLocale("language")} className="block w-full">
           <Row icon={Globe}>Languages &amp; currency</Row>

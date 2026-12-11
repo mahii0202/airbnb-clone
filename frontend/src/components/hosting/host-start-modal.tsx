@@ -14,7 +14,7 @@ const OPTIONS = [
   { key: "service", label: "Service", icon: BellRing, live: false },
 ] as const;
 
-/** "What would you like to host?": homes go to the listing editor, the rest are coming soon. */
+/** "What would you like to host?": homes go to the step-by-step listing setup, the rest are coming soon. */
 export function HostStartModal({
   open,
   onOpenChange,
@@ -32,7 +32,7 @@ export function HostStartModal({
       return;
     }
     onOpenChange(false);
-    router.push("/hosting/listings/new");
+    router.push("/become-a-host");
   }
 
   return (

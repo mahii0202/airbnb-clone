@@ -316,6 +316,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/host/listings/{listing_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Listing
+         * @description One of my listings, including its private street address (for the editor).
+         */
+        get: operations["my_listing_api_v1_host_listings__listing_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/host/reservations": {
         parameters: {
             query?: never;
@@ -629,6 +649,10 @@ export interface components {
             country: string;
             /** Listing Count */
             listing_count: number;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
         };
         /** GuestMini */
         GuestMini: {
@@ -641,6 +665,77 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * HostListingDetail
+         * @description What the host's editor loads: the public details plus the private address.
+         */
+        HostListingDetail: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** City */
+            city: string;
+            /** Region */
+            region: string;
+            /** Country */
+            country: string;
+            /** Place Type */
+            place_type: string;
+            /** Property Type */
+            property_type: string;
+            /** Price Per Night */
+            price_per_night: number;
+            /** Max Guests */
+            max_guests: number;
+            /** Bedrooms */
+            bedrooms: number;
+            /** Beds */
+            beds: number;
+            /** Bathrooms */
+            bathrooms: number;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Rating */
+            rating: number | null;
+            /** Review Count */
+            review_count: number;
+            /** Is Guest Favourite */
+            is_guest_favourite: boolean;
+            /**
+             * Is Superhost
+             * @default false
+             */
+            is_superhost: boolean;
+            /** Photos */
+            photos: components["schemas"]["PhotoOut"][];
+            /** Stay Total */
+            stay_total?: number | null;
+            /** Stay Nights */
+            stay_nights?: number | null;
+            /** Description */
+            description: string;
+            /** Cleaning Fee */
+            cleaning_fee: number;
+            /** Pets Allowed */
+            pets_allowed: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Amenities */
+            amenities: components["schemas"]["AmenityOut"][];
+            /** Categories */
+            categories: components["schemas"]["CategoryOut"][];
+            host: components["schemas"]["HostSummary"];
+            /** Street Address */
+            street_address: string | null;
+            /** Postal Code */
+            postal_code: string | null;
         };
         /** HostListingOut */
         HostListingOut: {
@@ -872,6 +967,10 @@ export interface components {
             region: string;
             /** Country */
             country: string;
+            /** Street Address */
+            street_address: string;
+            /** Postal Code */
+            postal_code: string;
             /** Lat */
             lat: number;
             /** Lng */
@@ -909,6 +1008,10 @@ export interface components {
             lng: number;
             /** Host Name */
             host_name: string;
+            /** Street Address */
+            street_address?: string | null;
+            /** Postal Code */
+            postal_code?: string | null;
         };
         /**
          * ListingUpdate
@@ -943,6 +1046,10 @@ export interface components {
             region?: string | null;
             /** Country */
             country?: string | null;
+            /** Street Address */
+            street_address?: string | null;
+            /** Postal Code */
+            postal_code?: string | null;
             /** Lat */
             lat?: number | null;
             /** Lng */
@@ -1112,6 +1219,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Is Host
+             * @default false
+             */
+            is_host: boolean;
         };
         /** ValidationError */
         ValidationError: {
@@ -1764,6 +1876,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HostListingOut"][];
+                };
+            };
+        };
+    };
+    my_listing_api_v1_host_listings__listing_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostListingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

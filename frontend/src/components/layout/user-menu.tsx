@@ -23,7 +23,7 @@ export function UserMenu({ hosting = false }: { hosting?: boolean }) {
   return (
     <div className="flex items-center gap-1">
       <Link
-        href={hosting ? "/" : "/hosting"}
+        href={hosting ? "/" : user?.is_host ? "/hosting" : "/become-a-host"}
         onClick={(e) => {
           if (!user) {
             e.preventDefault();
@@ -32,7 +32,7 @@ export function UserMenu({ hosting = false }: { hosting?: boolean }) {
         }}
         className="hidden rounded-full px-4 py-3 text-[15px] font-semibold hover:bg-wash lg:block"
       >
-        {hosting ? "Switch to travelling" : user ? "Switch to hosting" : "Become a host"}
+        {hosting ? "Switch to travelling" : user?.is_host ? "Switch to hosting" : "Become a host"}
       </Link>
       {user ? (
         <Link
@@ -86,9 +86,20 @@ export function UserMenu({ hosting = false }: { hosting?: boolean }) {
                 Help Centre
               </DropdownMenuItem>
               <DropdownMenuSeparator className="my-2" />
-              <DropdownMenuItem asChild className={itemClass}>
-                <Link href="/hosting">Manage listings</Link>
-              </DropdownMenuItem>
+              {user.is_host ? (
+                <DropdownMenuItem asChild className={itemClass}>
+                  <Link href="/hosting">Manage listings</Link>
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem asChild className={`${itemClass} block`}>
+                  <Link href="/become-a-host">
+                    <span className="block font-semibold">Become a host</span>
+                    <span className="mt-0.5 block text-xs text-grey">
+                      It&apos;s easy to start hosting and earn extra income.
+                    </span>
+                  </Link>
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem className={itemClass} onSelect={() => logout()}>
                 Log out
               </DropdownMenuItem>

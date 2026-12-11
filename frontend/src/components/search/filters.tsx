@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 import { Modal } from "@/components/modal";
 import { api, type Schemas } from "@/lib/api/client";
-import { propertyName } from "@/lib/labels";
+import { PROPERTY_TYPES, propertyName } from "@/lib/labels";
 import { apiQuery, parseSearch, toQuery, type SearchState } from "@/lib/search";
 import { cn } from "@/lib/utils";
 
@@ -24,8 +24,6 @@ const QUICK_AMENITIES = [
   "workspace",
   "pets_allowed",
 ];
-
-const PROPERTY_TYPES = ["house", "apartment", "villa", "cottage", "cabin", "guesthouse", "haveli"];
 
 const PLACE_TYPES = [
   { value: undefined, label: "Any type" },

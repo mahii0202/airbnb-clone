@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     # The product name lives here (and in the frontend's APP_NAME) and nowhere else.
-    app_name: str = "Staybnb"
+    app_name: str = "MyBnB"
 
     database_url: str = "sqlite:///./app.db"
     upload_dir: str = "./uploads"

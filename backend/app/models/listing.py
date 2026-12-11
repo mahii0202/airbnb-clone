@@ -49,6 +49,9 @@ class Listing(CreatedAtMixin, Base):
     city: Mapped[str] = mapped_column(String(100))
     region: Mapped[str] = mapped_column(String(100))
     country: Mapped[str] = mapped_column(String(100))
+    # Private: shown only to the host and to guests with a booking.
+    street_address: Mapped[str | None] = mapped_column(String(200))
+    postal_code: Mapped[str | None] = mapped_column(String(12))
     lat: Mapped[float]
     lng: Mapped[float]
     updated_at: Mapped[datetime] = mapped_column(

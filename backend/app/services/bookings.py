@@ -48,6 +48,8 @@ def to_out(booking: Booking) -> BookingOut:
             lat=listing.lat,
             lng=listing.lng,
             host_name=listing.host.name,
+            street_address=listing.street_address,
+            postal_code=listing.postal_code,
         ),
         guest=GuestMini.model_validate(booking.guest),
         review_rating=booking.review.rating if booking.review else None,

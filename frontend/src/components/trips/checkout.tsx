@@ -14,7 +14,7 @@ import { useQuote, useStay } from "@/components/rooms/use-stay";
 import { GuestStepper } from "@/components/search/guest-stepper";
 import { RangeCalendar } from "@/components/search/range-calendar";
 import { api, type Schemas } from "@/lib/api/client";
-import { formatRange, fromISODate, toISODate } from "@/lib/dates";
+import { formatRange, formatShort, fromISODate, toISODate } from "@/lib/dates";
 import { formatRating, placeHeading } from "@/lib/labels";
 import { formatMoney } from "@/lib/money";
 import { guestLabel, stayQuery } from "@/lib/search";
@@ -129,7 +129,17 @@ export function Checkout({
         <section className="border-b border-line py-8">
           <h2 className="mb-3 text-[22px] font-semibold">Cancellation policy</h2>
           <p className="text-base">
-            Cancellation options are coming soon. Review your dates carefully before confirming.
+            {stay.check_in ? (
+              <>
+                <span className="font-semibold">
+                  Free cancellation before {formatShort(stay.check_in)}.
+                </span>{" "}
+              </>
+            ) : (
+              "Free cancellation until the day before check-in. "
+            )}
+            Cancel from your trip page and you get a full refund. Once the stay has started, it
+            can&apos;t be cancelled.
           </p>
         </section>
 

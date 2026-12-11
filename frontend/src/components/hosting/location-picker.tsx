@@ -16,16 +16,24 @@ export default function LocationPicker({
   lat,
   lng,
   onPick,
+  start,
 }: {
   lat: number | null;
   lng: number | null;
   onPick: (lat: number, lng: number) => void;
+  /** Where to open the map when nothing is pinned yet (e.g. the city the host typed). */
+  start?: { lat: number; lng: number } | null;
 }) {
   const hasPoint = lat !== null && lng !== null;
+  const center: [number, number] = hasPoint
+    ? [lat, lng]
+    : start
+      ? [start.lat, start.lng]
+      : [22.5, 79];
   return (
     <MapContainer
-      center={hasPoint ? [lat, lng] : [22.5, 79]}
-      zoom={hasPoint ? 11 : 4}
+      center={center}
+      zoom={hasPoint ? 15 : start ? 13 : 4}
       scrollWheelZoom={false}
       className="z-0 h-[360px] w-full cursor-crosshair rounded-xl"
     >

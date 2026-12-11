@@ -29,9 +29,7 @@ export default function FontsPage() {
       {FONTS.map(({ name, className }) => (
         <section key={name} className={`${className} rounded-xl border border-line p-6 text-ink`}>
           <p className="mb-4 font-mono text-xs text-grey">{name}</p>
-          <p className="text-[22px] font-extrabold tracking-tight text-rausch">
-            {APP_NAME.toLowerCase()}
-          </p>
+          <p className="text-[22px] font-extrabold tracking-tight text-rausch">{APP_NAME}</p>
           <h1 className="mt-4 text-[26px] leading-[30px] font-semibold">
             Sea-facing villa with a private pool
           </h1>

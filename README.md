@@ -1,4 +1,4 @@
-# staybnb: a vacation-rental marketplace (Airbnb clone)
+# MyBnB: a vacation-rental marketplace (Airbnb clone)
 
 Browse and search stays, see each listing's photos, map, reviews and full price breakdown, book a date
 range with real availability checks, and manage your own listings as a host.
@@ -230,6 +230,7 @@ Base path `/api/v1`. Full request and response schemas: [`/docs`](https://staybn
 | POST | `/uploads` 🔒 | Upload a listing photo (JPEG/PNG/WebP, ≤ 4 MB, checked by content); returns its URL |
 | GET | `/uploads/{name}` | Serve an uploaded photo (cached for a year; names are random) |
 | GET | `/host/listings` 🔒 | The host's listings with upcoming-stay counts |
+| GET | `/host/listings/{id}` 🔒 | One of the host's listings, with its private street address |
 | GET | `/host/reservations` 🔒 | Bookings on the host's listings |
 | GET | `/categories`, `/amenities`, `/destinations`, `/currencies` | Reference data |
 | GET | `/health` | Health check used by Fly.io |
@@ -298,8 +299,14 @@ The image keeps the database at `/data/app.db`, so mount a volume to keep data b
   converted to INR with the same rates.
 - **No real payments.** Checkout confirms the booking immediately; no card details are collected.
 - **Auth.** Email and password with bcrypt; the session is a 7-day JWT in an httpOnly, SameSite=Lax cookie
-  (Secure in production). One account can be both guest and host: creating a listing makes you its host, as on
-  Airbnb.
+  (Secure in production). One account can be both guest and host. As on Airbnb, a guest becomes a host through
+  "Become a host": a step-by-step setup (address, map pin, property type, rooms, amenities, at least 3 photos,
+  title, description, price) that publishes the first listing. Only then does "Switch to hosting" appear.
+- **Private address.** Listings store a street address and PIN/postal code. Only the host sees them while
+  editing (`GET /api/v1/host/listings/{id}`), and a guest sees them on their trip page after booking; the public
+  listing page shows only the area on the map.
+- **Cancellation.** Guests can cancel free of charge until the day before check-in; after that the stay can't
+  be cancelled.
 - **Soft delete.** Deleting a listing sets `deleted_at`; it disappears from search and the host's table, but
   past bookings and reviews keep pointing at it. Deleting is refused (409) while the listing has upcoming
   confirmed stays, because guests would lose their booking.
@@ -314,7 +321,7 @@ The image keeps the database at `/data/app.db`, so mount a volume to keep data b
   the photographer credited on the photo and in [`docs/photo-credits.md`](docs/photo-credits.md), as the
   Unsplash API guidelines require. They show real places in each city and are not photos of the actual
   listings.
-- **Brand.** "staybnb" is an original name with an original house-pin logo, because Airbnb's name, logo and
+- **Brand.** "MyBnB" is an original name with an original house-pin logo, because Airbnb's name, logo and
   Cereal typeface are trademarked or licensed. The UI uses Nunito Sans, a free font close in feel to Cereal.
   The app name is set in one place (`frontend/src/config/site.ts`).
 - **Scope.** Experiences and Services tabs, messages and account verification are shown as "coming soon"

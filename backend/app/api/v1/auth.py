@@ -26,14 +26,14 @@ def _set_session_cookie(response: Response, user_id: int) -> None:
 def signup(data: SignupIn, db: DB, response: Response):
     user = auth_service.signup(db, data.name, data.email, data.password)
     _set_session_cookie(response, user.id)
-    return user
+    return auth_service.to_out(db, user)
 
 
 @router.post("/login", response_model=UserOut)
 def login(data: LoginIn, db: DB, response: Response):
     user = auth_service.login(db, data.email, data.password)
     _set_session_cookie(response, user.id)
-    return user
+    return auth_service.to_out(db, user)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
@@ -49,5 +49,5 @@ def logout(response: Response):
 
 
 @router.get("/me", response_model=UserOut)
-def me(user: CurrentUser):
-    return user
+def me(db: DB, user: CurrentUser):
+    return auth_service.to_out(db, user)

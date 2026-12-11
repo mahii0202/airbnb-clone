@@ -1,5 +1,5 @@
 // The app's name lives here and nowhere else, so renaming the product is a one-line change.
-export const APP_NAME = "Staybnb";
+export const APP_NAME = "MyBnB";
 
 export const APP_DESCRIPTION = "Holiday homes, villas, cabins and more.";
 

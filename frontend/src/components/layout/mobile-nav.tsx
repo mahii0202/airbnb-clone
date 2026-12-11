@@ -25,7 +25,7 @@ function TripsIcon({ className }: { className?: string }) {
 }
 
 // Listing and checkout pages have their own bottom bar (price + Reserve), as on Airbnb.
-const HIDDEN_ON = [/^\/rooms\//, /^\/book\//];
+const HIDDEN_ON = [/^\/rooms\//, /^\/book\//, /^\/become-a-host/];
 
 export function MobileNav() {
   const pathname = usePathname();

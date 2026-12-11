@@ -14,12 +14,14 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
   const user = await getCurrentUser();
   const api = await serverApi();
   const [{ data: listing }, { data: amenities }, { data: categories }] = await Promise.all([
-    api.GET("/api/v1/listings/{listing_id}", { params: { path: { listing_id: Number(id) } } }),
+    // The host-only endpoint includes the private address and 404s for anyone else.
+    api.GET("/api/v1/host/listings/{listing_id}", {
+      params: { path: { listing_id: Number(id) } },
+    }),
     api.GET("/api/v1/amenities"),
     api.GET("/api/v1/categories"),
   ]);
-  // Only the listing's own host may edit it (the API enforces this too).
-  if (user && (!listing || listing.host.id !== user.id)) notFound();
+  if (user && !listing) notFound();
 
   return (
     <>

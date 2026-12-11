@@ -308,8 +308,8 @@ export default async function RoomPage({ params }: Params) {
             </div>
             <div>
               <h3 className="mb-3 font-semibold">Cancellation policy</h3>
-              <p>Cancellation options are coming soon.</p>
-              <p>Review the host&apos;s full policy before you book.</p>
+              <p>Free cancellation until the day before check-in.</p>
+              <p>After that, the reservation can&apos;t be cancelled.</p>
             </div>
           </div>
         </section>

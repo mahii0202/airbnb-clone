@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 const LINKS = [
   { href: "/hosting", label: "Today" },
   { href: "/hosting/reservations", label: "Reservations" },
-  { href: "/hosting/listings/new", label: "New listing" },
+  { href: "/become-a-host", label: "New listing" },
 ];
 
 /** Header used on hosting pages, with the host's own sections in the middle. */

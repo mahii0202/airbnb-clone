@@ -1,5 +1,6 @@
 import { IdCard } from "lucide-react";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import Link from "next/link";
 
 import { CreateListingButton } from "@/components/hosting/create-listing-button";
@@ -14,6 +15,8 @@ export const metadata: Metadata = { title: "Hosting" };
 
 export default async function HostingPage() {
   const user = await getCurrentUser();
+  // People become hosts by publishing a listing; until then, hosting starts with setup.
+  if (user && !user.is_host) redirect("/become-a-host");
   if (!user) {
     return (
       <>

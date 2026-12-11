@@ -112,7 +112,9 @@ export default async function TripPage({
                   {l.title} · {placeHeading(l)}
                 </dd>
                 <dd className="text-grey">
-                  {l.city}, {l.region}, {l.country}
+                  {l.street_address ? `${l.street_address}, ` : ""}
+                  {l.city}, {l.region}
+                  {l.postal_code ? ` ${l.postal_code}` : ""}, {l.country}
                 </dd>
               </div>
               <div className="py-5">

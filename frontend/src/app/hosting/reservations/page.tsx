@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
 import { HostNav } from "@/components/hosting/host-nav";
 import { ReservationsTable } from "@/components/hosting/reservations-table";
@@ -10,6 +11,8 @@ export const metadata: Metadata = { title: "Reservations" };
 
 export default async function ReservationsPage() {
   const user = await getCurrentUser();
+  // People become hosts by publishing a listing; until then, hosting starts with setup.
+  if (user && !user.is_host) redirect("/become-a-host");
   const reservations = user
     ? ((await (await serverApi()).GET("/api/v1/host/reservations")).data ?? [])
     : [];

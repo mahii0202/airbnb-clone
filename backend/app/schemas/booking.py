@@ -29,6 +29,9 @@ class ListingMini(BaseModel):
     lat: float
     lng: float
     host_name: str
+    # The exact address: bookings are only shown to their guest and the listing's host.
+    street_address: str | None = None
+    postal_code: str | None = None
 
 
 class GuestMini(ApiModel):

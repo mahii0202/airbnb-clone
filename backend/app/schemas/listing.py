@@ -62,6 +62,8 @@ class DestinationOut(BaseModel):
     region: str
     country: str
     listing_count: int
+    lat: float  # centre of the city's listings, to start maps in the right place
+    lng: float
 
 
 class HostSummary(BaseModel):
@@ -105,6 +107,8 @@ class ListingIn(BaseModel):
     city: str = Field(min_length=1, max_length=100)
     region: str = Field(min_length=1, max_length=100)
     country: str = Field(min_length=1, max_length=100)
+    street_address: str = Field(min_length=3, max_length=200)
+    postal_code: str = Field(min_length=3, max_length=12, pattern=r"^[A-Za-z0-9][A-Za-z0-9 -]*$")
     lat: float = Field(ge=-90, le=90)
     lng: float = Field(ge=-180, le=180)
     photos: list[PhotoIn] = Field(min_length=1, max_length=20)
@@ -129,6 +133,10 @@ class ListingUpdate(BaseModel):
     city: str | None = Field(default=None, min_length=1, max_length=100)
     region: str | None = Field(default=None, min_length=1, max_length=100)
     country: str | None = Field(default=None, min_length=1, max_length=100)
+    street_address: str | None = Field(default=None, min_length=3, max_length=200)
+    postal_code: str | None = Field(
+        default=None, min_length=3, max_length=12, pattern=r"^[A-Za-z0-9][A-Za-z0-9 -]*$"
+    )
     lat: float | None = Field(default=None, ge=-90, le=90)
     lng: float | None = Field(default=None, ge=-180, le=180)
     photos: list[PhotoIn] | None = Field(default=None, min_length=1, max_length=20)
@@ -175,6 +183,13 @@ class ReviewOut(ApiModel):
     comment: str
     created_at: datetime
     author: ReviewAuthor
+
+
+class HostListingDetail(ListingDetail):
+    """What the host's editor loads: the public details plus the private address."""
+
+    street_address: str | None
+    postal_code: str | None
 
 
 class HostListingOut(ListingCard):

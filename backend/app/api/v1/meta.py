@@ -25,8 +25,10 @@ def amenities(db: DB):
 def destinations(db: DB):
     """Cities that have listings, for the search box suggestions."""
     return [
-        DestinationOut(city=c, region=r, country=k, listing_count=n)
-        for c, r, k, n in listings_repo.destinations(db)
+        DestinationOut(
+            city=c, region=r, country=k, listing_count=n, lat=round(lat, 5), lng=round(lng, 5)
+        )
+        for c, r, k, n, lat, lng in listings_repo.destinations(db)
     ]
 
 

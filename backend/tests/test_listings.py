@@ -14,6 +14,8 @@ NEW_LISTING = {
     "city": "Manali",
     "region": "Himachal Pradesh",
     "country": "India",
+    "street_address": "12 Log Hut Lane, Old Manali",
+    "postal_code": "175131",
     "lat": 32.24,
     "lng": 77.19,
     "photos": [{"url": "https://images.example.com/a.jpg"}, {"url": "/seed/b.webp"}],
@@ -175,8 +177,46 @@ def test_destinations_count_listings_per_city(make_user, make_listing, make_clie
     host = make_user()
     make_listing(host)
     make_listing(host)
-    make_listing(host, city="Jaipur", region="Rajasthan")
+    make_listing(host, city="Jaipur", region="Rajasthan", lat=26.9, lng=75.8)
+    goa = {"city": "Goa", "region": "Goa", "country": "India", "listing_count": 2}
+    jaipur = {"city": "Jaipur", "region": "Rajasthan", "country": "India", "listing_count": 1}
     assert make_client().get("/api/v1/destinations").json() == [
-        {"city": "Goa", "region": "Goa", "country": "India", "listing_count": 2},
-        {"city": "Jaipur", "region": "Rajasthan", "country": "India", "listing_count": 1},
+        {**goa, "lat": 15.5, "lng": 73.8},
+        {**jaipur, "lat": 26.9, "lng": 75.8},
     ]
+
+
+def test_address_is_private_and_hosting_makes_a_host(make_user, make_client, reference_data):
+    host, guest, stranger = make_user(), make_user(), make_user()
+    owner = make_client(host)
+    assert owner.get("/api/v1/auth/me").json()["is_host"] is False
+
+    lid = owner.post("/api/v1/listings", json=NEW_LISTING).json()["id"]
+    assert owner.get("/api/v1/auth/me").json()["is_host"] is True
+
+    public = make_client(stranger).get(f"/api/v1/listings/{lid}").json()
+    assert "street_address" not in public and "postal_code" not in public
+    assert make_client(stranger).get(f"/api/v1/host/listings/{lid}").status_code == 404
+    mine = owner.get(f"/api/v1/host/listings/{lid}").json()
+    assert (mine["street_address"], mine["postal_code"]) == (
+        "12 Log Hut Lane, Old Manali",
+        "175131",
+    )
+
+    # Guests see the address once they have booked.
+    visitor = make_client(guest)
+    booking = visitor.post("/api/v1/bookings", json=booking_body(lid, 5, 7)).json()
+    assert booking["listing"]["street_address"] == "12 Log Hut Lane, Old Manali"
+
+    owner.delete(f"/api/v1/listings/{lid}")  # blocked: upcoming stay
+    visitor.post(f"/api/v1/bookings/{booking['id']}/cancel")
+    assert owner.delete(f"/api/v1/listings/{lid}").status_code == 204
+    assert owner.get("/api/v1/auth/me").json()["is_host"] is True  # still a host
+
+
+def test_new_listing_needs_an_address(make_user, make_client, reference_data):
+    owner = make_client(make_user())
+    body = {k: v for k, v in NEW_LISTING.items() if k != "street_address"}
+    assert owner.post("/api/v1/listings", json=body).status_code == 422
+    bad_pin = {**NEW_LISTING, "postal_code": "<script>"}
+    assert owner.post("/api/v1/listings", json=bad_pin).status_code == 422
