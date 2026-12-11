@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useState } from "react";
 
+import { APP_NAME } from "@/config/site";
 import type { Schemas } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 
@@ -95,7 +96,15 @@ export function PhotoGallery({ photos, title }: { photos: Photo[]; title: string
                       ) : (
                         photo.credit_name
                       )}{" "}
-                      on Pixabay
+                      on{" "}
+                      <a
+                        href={`https://unsplash.com/?utm_source=${APP_NAME.toLowerCase()}&utm_medium=referral`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline"
+                      >
+                        Unsplash
+                      </a>
                     </figcaption>
                   ) : null}
                 </figure>

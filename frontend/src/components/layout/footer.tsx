@@ -59,12 +59,12 @@ export function Footer() {
               {currency.symbol} {currency.code}
             </button>
             <Link
-              href="https://pixabay.com"
+              href={`https://unsplash.com/?utm_source=${APP_NAME.toLowerCase()}&utm_medium=referral`}
               target="_blank"
               rel="noopener noreferrer"
               className="font-normal hover:underline"
             >
-              Photos from Pixabay
+              Photos from Unsplash
             </Link>
           </div>
         </div>
