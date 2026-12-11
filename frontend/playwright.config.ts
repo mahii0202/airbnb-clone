@@ -10,7 +10,7 @@ export default defineConfig({
   retries: 1, // the API machine may need a few seconds to wake up
   reporter: [["list"]],
   use: {
-    baseURL: process.env.BASE_URL ?? "https://staybnb-web-omega.vercel.app",
+    baseURL: process.env.BASE_URL ?? "https://mybnb-web.vercel.app",
     trace: "retain-on-failure",
   },
   projects: [

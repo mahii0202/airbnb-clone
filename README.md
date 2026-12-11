@@ -3,7 +3,7 @@
 Browse and search stays, see each listing's photos, map, reviews and full price breakdown, book a date
 range with real availability checks, and manage your own listings as a host.
 
-- **Live app:** https://staybnb-web-omega.vercel.app
+- **Live app:** https://mybnb-web.vercel.app
 - **API docs (OpenAPI / Swagger):** https://staybnb-api.fly.dev/docs
 - **Demo accounts** (password `demo1234`): `guest@demo.com` (has trips and saved homes) and
   `host@demo.com` (owns listings and receives reservations). The login dialog has one-click buttons for both.
