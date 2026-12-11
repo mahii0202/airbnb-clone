@@ -33,6 +33,13 @@ def get_booking(booking_id: int, db: DB, user: CurrentUser):
     return booking_service.get_for_user(db, user, booking_id)
 
 
+@router.post("/bookings/{booking_id}/cancel", response_model=BookingOut)
+def cancel_booking(booking_id: int, db: DB, user: CurrentUser):
+    """The guest cancels an upcoming stay (409 STAY_STARTED from check-in day on).
+    The dates are released immediately. Repeating the call returns the cancelled booking."""
+    return booking_service.cancel(db, user, booking_id)
+
+
 @router.post(
     "/bookings/{booking_id}/review", response_model=ReviewOut, status_code=status.HTTP_201_CREATED
 )

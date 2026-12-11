@@ -1,5 +1,7 @@
 """Booking rules: validation, overlap check under a write lock, idempotency, snapshots."""
 
+from datetime import UTC, datetime
+
 from sqlalchemy.orm import Session
 
 from app.core import clock
@@ -132,6 +134,22 @@ def get_for_user(db: Session, user: User, booking_id: int) -> BookingOut:
         raise NotFound("Booking")
     if user.id not in (booking.guest_id, booking.listing.host_id):
         raise NotFound("Booking")  # don't reveal that someone else's booking exists
+    return to_out(booking)
+
+
+def cancel(db: Session, user: User, booking_id: int) -> BookingOut:
+    """The guest cancels before check-in; the dates become bookable again at once.
+    Cancelling twice is harmless: the booking is returned unchanged."""
+    booking = bookings_repo.get(db, booking_id)
+    if booking is None or booking.guest_id != user.id:
+        raise NotFound("Booking")
+    if booking.status == "cancelled":
+        return to_out(booking)
+    if booking.check_in <= clock.today():
+        raise Conflict("STAY_STARTED", "This stay has already started, so it can't be cancelled")
+    booking.status = "cancelled"
+    booking.cancelled_at = datetime.now(UTC).replace(tzinfo=None)
+    db.commit()
     return to_out(booking)
 
 

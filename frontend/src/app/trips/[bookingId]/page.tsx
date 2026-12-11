@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 
 import { Header } from "@/components/layout/header";
 import { LoginRequired } from "@/components/login-required";
+import { CancelTrip } from "@/components/trips/cancel-trip";
 import { PriceList } from "@/components/trips/price-list";
 import { ReviewStay } from "@/components/trips/review-stay";
 import { getCurrentUser, serverApi } from "@/lib/api/server";
@@ -52,7 +53,10 @@ export default async function TripPage({
   });
   if (!booking) notFound(); // missing, or not this user's booking
   const l = booking.listing;
-  const stayIsOver = booking.status === "confirmed" && booking.check_out <= todayUTC();
+  const today = todayUTC();
+  const confirmed = booking.status === "confirmed";
+  const stayIsOver = confirmed && booking.check_out <= today;
+  const canCancel = confirmed && booking.check_in > today;
 
   return (
     <>
@@ -64,6 +68,12 @@ export default async function TripPage({
             <span>
               <strong>Your booking is confirmed.</strong> You&apos;re going to {l.city}!
             </span>
+          </div>
+        ) : null}
+        {booking.status === "cancelled" ? (
+          <div className="mb-8 rounded-2xl bg-wash p-5 text-base">
+            <strong>This reservation was cancelled.</strong> The dates are open to other guests
+            again.
           </div>
         ) : null}
         <Link href="/trips" className="text-sm font-semibold underline">
@@ -118,6 +128,11 @@ export default async function TripPage({
                 <dd className="font-mono">#{String(booking.id).padStart(6, "0")}</dd>
               </div>
             </dl>
+            {canCancel ? (
+              <div className="border-t border-line">
+                <CancelTrip bookingId={booking.id} city={l.city} />
+              </div>
+            ) : null}
             {stayIsOver ? (
               <div className="border-t border-line">
                 <ReviewStay

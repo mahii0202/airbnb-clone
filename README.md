@@ -19,7 +19,7 @@ range with real availability checks, and manage your own listings as a host.
 | Search | Where / When / Who bar with destination suggestions, a two-month range calendar and a guest stepper; the compact pill when scrolled; a full-screen search dialog on phones |
 | Filter | Price range, place type, bedrooms / beds / bathrooms, amenities, pets; all kept in the URL, so results can be shared and reloaded |
 | Listing page | Photo grid and full gallery, host, amenities, availability calendar, reviews, map of the area, sticky booking card |
-| Booking | Live quote (nights, cleaning fee, service fee, taxes), checkout page, idempotent booking creation, conflict check, confirmation and trip pages |
+| Booking | Live quote (nights, cleaning fee, service fee, taxes), checkout page, idempotent booking creation, conflict check, confirmation and trip pages, free cancellation before check-in, reviews after checkout |
 | Account | Sign up / log in / log out (cookie session), trips (upcoming and past), wishlists |
 | Hosting | Listings table, reservations table, create / edit / delete a listing with a map location picker |
 | Extras | Display currency picker (31 currencies), responsive layout from 375 px up, loading skeletons, error and not-found pages |
@@ -222,7 +222,9 @@ Base path `/api/v1`. Full request and response schemas: [`/docs`](https://staybn
 | DELETE | `/listings/{id}` 🔒🏠 | Soft-delete; 409 while it has upcoming stays |
 | POST | `/bookings` 🔒 | Book; honours `Idempotency-Key`; 409 `BOOKING_CONFLICT` if the dates were taken |
 | GET | `/bookings/{id}` 🔒 | A booking (its guest or the listing's host only) |
-| GET | `/me/trips` 🔒 | Upcoming and past trips |
+| POST | `/bookings/{id}/cancel` 🔒 | The guest cancels before check-in; dates are released at once |
+| POST | `/bookings/{id}/review` 🔒 | The guest reviews a finished stay (one review per stay) |
+| GET | `/me/trips` 🔒 | Upcoming, past and cancelled trips |
 | GET | `/me/wishlist` 🔒 | Saved listings |
 | PUT / DELETE | `/me/wishlist/{listing_id}` 🔒 | Save / unsave (idempotent) |
 | GET | `/host/listings` 🔒 | The host's listings with upcoming-stay counts |
@@ -302,7 +304,7 @@ The image keeps the database at `/data/app.db`, so mount a volume to keep data b
 - **Badges are computed from reviews, never stored.** A listing is a *Guest favourite* at 4.9+ from 5+
   reviews; a host is a *Superhost* at 4.8+ across 10+ reviews of all their listings (Airbnb's rating bar;
   its stay-count and cancellation-rate rules are not modelled). Two seeded hosts, including
-  `host@demo.com`, are Superhosts. Guests can review a stay once, after checkout.
+  `host@demo.com`, are Superhosts. Guests can review a stay once, after checkout, and cancel for free until check-in (no payment is taken).
 - **Availability.** Stays are half-open ranges: the checkout day is free for the next guest's check-in.
 - **Demo data.** A deterministic seed creates 12 users, 70 listings in 30 cities across 9 countries, about 600
   past and upcoming bookings and 400 reviews; listing ratings are averages of their reviews.
