@@ -155,3 +155,28 @@ def test_wishlist_is_idempotent(make_user, make_listing, make_client):
     assert client.delete(f"/api/v1/me/wishlist/{listing.id}").status_code == 204
     assert client.delete(f"/api/v1/me/wishlist/{listing.id}").status_code == 204
     assert client.get("/api/v1/me/wishlist").json() == []
+
+
+def test_search_with_dates_prices_the_whole_stay(make_user, make_listing, make_client):
+    listing = make_listing(make_user())
+    client = make_client()
+    params = {"check_in": day(10), "check_out": day(13), "adults": 2}
+
+    card = client.get("/api/v1/listings", params=params).json()["items"][0]
+    quote = client.get(f"/api/v1/listings/{listing.id}/quote", params=params).json()
+    assert card["stay_nights"] == 3
+    assert card["stay_total"] == quote["total"]
+
+    without_dates = client.get("/api/v1/listings").json()["items"][0]
+    assert without_dates["stay_total"] is None
+
+
+def test_destinations_count_listings_per_city(make_user, make_listing, make_client):
+    host = make_user()
+    make_listing(host)
+    make_listing(host)
+    make_listing(host, city="Jaipur", region="Rajasthan")
+    assert make_client().get("/api/v1/destinations").json() == [
+        {"city": "Goa", "region": "Goa", "country": "India", "listing_count": 2},
+        {"city": "Jaipur", "region": "Rajasthan", "country": "India", "listing_count": 1},
+    ]

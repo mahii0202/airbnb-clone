@@ -58,7 +58,7 @@ def search_listings(
         bedrooms=bedrooms,
         amenities=amenities,
     )
-    items, total = listing_service.search(db, filters, page, page_size)
+    items, total = listing_service.search(db, filters, page, page_size, adults, children)
     return Page[ListingCard](items=items, total=total, page=page, page_size=page_size)
 
 

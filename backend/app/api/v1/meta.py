@@ -6,7 +6,7 @@ from app.core.config import get_settings
 from app.models import Currency
 from app.repositories import listings as listings_repo
 from app.schemas.currency import CurrencyOut
-from app.schemas.listing import AmenityOut, CategoryOut
+from app.schemas.listing import AmenityOut, CategoryOut, DestinationOut
 
 router = APIRouter(tags=["meta"])
 
@@ -19,6 +19,15 @@ def categories(db: DB):
 @router.get("/amenities", response_model=list[AmenityOut])
 def amenities(db: DB):
     return listings_repo.all_amenities(db)
+
+
+@router.get("/destinations", response_model=list[DestinationOut])
+def destinations(db: DB):
+    """Cities that have listings, for the search box suggestions."""
+    return [
+        DestinationOut(city=c, region=r, country=k, listing_count=n)
+        for c, r, k, n in listings_repo.destinations(db)
+    ]
 
 
 @router.get("/currencies", response_model=list[CurrencyOut])

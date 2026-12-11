@@ -126,10 +126,28 @@ def validate_dates(check_in: date | None, check_out: date | None) -> None:
         raise BadRequest("INVALID_DATES", "Check-out must be after check-in")
 
 
-def search(db: Session, filters: listings_repo.SearchFilters, page: int, page_size: int):
+def search(
+    db: Session,
+    filters: listings_repo.SearchFilters,
+    page: int,
+    page_size: int,
+    adults: int = 1,
+    children: int = 0,
+):
     validate_dates(filters.check_in, filters.check_out)
     items, total = listings_repo.search(db, filters, page, page_size)
-    return cards(db, items), total
+    results = cards(db, items)
+    if filters.check_in and filters.check_out:
+        # Price each result for the searched stay, so the total shown already includes
+        # cleaning, service fee and taxes ("Prices include all fees").
+        stay = Stay(filters.check_in, filters.check_out, max(adults, 1), children)
+        rules_by_country: dict[str, list] = {}
+        for listing, card in zip(items, results, strict=True):
+            if listing.country not in rules_by_country:
+                rules_by_country[listing.country] = taxes_repo.for_country(db, listing.country)
+            q = calculate_quote(priced(listing), stay, rules_by_country[listing.country])
+            card.stay_total, card.stay_nights = q.total, q.nights
+    return results, total
 
 
 def get_listing_or_404(db: Session, listing_id: int) -> Listing:

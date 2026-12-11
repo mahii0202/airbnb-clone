@@ -26,6 +26,17 @@ class SearchFilters:
     amenities: list[str] | None = None
 
 
+def destinations(db: Session) -> list[tuple[str, str, str, int]]:
+    """Each city with listings, most listings first: (city, region, country, count)."""
+    query = (
+        select(Listing.city, Listing.region, Listing.country, func.count())
+        .where(Listing.deleted_at.is_(None))
+        .group_by(Listing.city, Listing.region, Listing.country)
+        .order_by(func.count().desc(), Listing.city)
+    )
+    return [tuple(row) for row in db.execute(query).all()]
+
+
 def active() -> Select:
     """Listings that are not soft-deleted."""
     return select(Listing).where(Listing.deleted_at.is_(None))

@@ -50,6 +50,17 @@ class ListingCard(ApiModel):
     review_count: int
     is_guest_favourite: bool
     photos: list[PhotoOut]
+    # Set only when the search had dates: the full price of that stay (fees and taxes included)
+    # in paise, so cards can show "₹X for N nights" the way Airbnb does.
+    stay_total: int | None = None
+    stay_nights: int | None = None
+
+
+class DestinationOut(BaseModel):
+    city: str
+    region: str
+    country: str
+    listing_count: int
 
 
 class HostSummary(BaseModel):
