@@ -31,6 +31,8 @@ type AppState = {
   setCurrency: (code: string) => void;
   openLocale: (tab?: "language" | "currency") => void;
   savedIds: Set<number>;
+  /** True once the user's saved listings have been loaded. */
+  savedLoaded: boolean;
   toggleSaved: (listingId: number) => Promise<void>;
 };
 
@@ -55,13 +57,16 @@ export function Providers({
   const [currencyCode, setCurrencyCode] = useState(initialCurrency);
 
   const [savedIds, setSavedIds] = useState<Set<number>>(new Set());
+  const [savedLoaded, setSavedLoaded] = useState(false);
 
   // Load which listings the user has saved, so every heart shows the right state.
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
     api.GET("/api/v1/me/wishlist").then(({ data }) => {
-      if (!cancelled && data) setSavedIds(new Set(data.map((l) => l.id)));
+      if (cancelled || !data) return;
+      setSavedIds(new Set(data.map((l) => l.id)));
+      setSavedLoaded(true);
     });
     return () => {
       cancelled = true;
@@ -114,6 +119,7 @@ export function Providers({
     await api.POST("/api/v1/auth/logout");
     setUser(null);
     setSavedIds(new Set());
+    setSavedLoaded(false);
     router.refresh();
   }, [router]);
 
@@ -128,9 +134,10 @@ export function Providers({
       setCurrency,
       openLocale: (tab = "language") => setLocaleTab(tab),
       savedIds,
+      savedLoaded,
       toggleSaved,
     }),
-    [user, logout, currency, currencies, setCurrency, savedIds, toggleSaved],
+    [user, logout, currency, currencies, setCurrency, savedIds, savedLoaded, toggleSaved],
   );
 
   return (

@@ -798,6 +798,12 @@ export interface components {
             photo_url: string | null;
             /** Is Deleted */
             is_deleted: boolean;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Host Name */
+            host_name: string;
         };
         /**
          * ListingUpdate
