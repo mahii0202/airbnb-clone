@@ -4,7 +4,7 @@ Browse and search stays, see each listing's photos, map, reviews and full price 
 range with real availability checks, and manage your own listings as a host.
 
 - **Live app:** https://mybnb-web.vercel.app
-- **API docs (OpenAPI / Swagger):** https://staybnb-api.fly.dev/docs
+- **API docs (OpenAPI / Swagger):** https://mybnb-web.vercel.app/docs
 - **Demo accounts** (password `demo1234`): `guest@demo.com` (has trips and saved homes) and
   `host@demo.com` (owns listings and receives reservations). The login dialog has one-click buttons for both.
 
@@ -203,7 +203,7 @@ constraint and index is declared in `backend/app/models/` and created by the Ale
 
 ## API overview
 
-Base path `/api/v1`. Full request and response schemas: [`/docs`](https://staybnb-api.fly.dev/docs).
+Base path `/api/v1`. Full request and response schemas: [`/docs`](https://mybnb-web.vercel.app/docs).
 🔒 = needs a session cookie; 🏠 = must also be the listing's host.
 
 | Method | Path | Purpose |
