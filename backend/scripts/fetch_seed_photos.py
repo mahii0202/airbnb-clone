@@ -3,18 +3,20 @@
 Usage (from backend/):  uv run python scripts/fetch_seed_photos.py
 Needs UNSPLASH_ACCESS_KEY in backend/.env. The key is never used by the running app.
 
-For each of the 70 seed listings it picks 5 landscape photos:
+For each seed listing (the first 70, then the extras) it picks 5 landscape photos:
   photo 1    a home of that property type ("villa pool", "wooden cabin", ...)
   photos 2-5 interiors (bedroom, living room, kitchen, bathroom, ...)
-No photo is used twice.
+Every cover photo is unique. The first 70 listings never share a photo; the extras
+reuse room photos, each appearing in at most MAX_INTERIOR_USES listings.
 
 Unsplash API guidelines, which this follows:
   - Images are hotlinked: the seed stores Unsplash image URLs, nothing is downloaded.
   - Each photo we use is reported once through its download_location endpoint.
   - Every photo is credited as "Photo by <name> on Unsplash" with links back.
-  - Demo apps get 50 requests per hour, so the script uses about 40 searches, then
-    reports photos as the hourly limit allows. It saves progress after every step and
-    can be stopped and run again; it only does what's left.
+  - Demo apps get 50 requests per hour, so the script searches as little as it can
+    (about 40 searches per batch of listings), then reports photos as the hourly limit
+    allows. It saves progress after every step and can be stopped and run again; it only
+    does what's left.
 """
 
 import json
@@ -31,11 +33,14 @@ sys.path.insert(0, str(BACKEND))
 
 from app.core.config import get_settings  # noqa: E402
 from seed.listings_data import LISTINGS  # noqa: E402
+from seed.more_listings_data import EXTRA_LISTINGS  # noqa: E402
 
 MANIFEST = BACKEND / "seed" / "photos.json"
 CREDITS = BACKEND.parent / "docs" / "photo-credits.md"
 API = "https://api.unsplash.com"
 PHOTOS_PER_LISTING = 5
+MAX_INTERIOR_USES = 2
+SPECS = [*LISTINGS, *(extra.spec for extra in EXTRA_LISTINGS)]
 # Unsplash serves resized images on the fly from the same URL.
 SIZE = "&w=1080&q=75&fit=crop&auto=format"
 
@@ -125,31 +130,45 @@ def save_manifest(manifest: dict) -> None:
 
 
 def choose_photos(api: Unsplash, manifest: dict) -> None:
-    """Fill in listings that have no photos yet. Saves after each destination."""
-    used = {e["unsplash_id"] for entries in manifest.values() for e in entries}
-    todo = [(i, s) for i, s in enumerate(LISTINGS, start=1) if str(i) not in manifest]
+    """Fill in listings that have no photos yet. Saves after each listing."""
+    todo = [(i, s) for i, s in enumerate(SPECS, start=1) if str(i) not in manifest]
     if not todo:
         return
+    covers = {entries[0]["unsplash_id"] for entries in manifest.values() if entries}
+    uses: dict[str, int] = {}
+    for entries in manifest.values():
+        for e in entries[1:]:
+            uses[e["unsplash_id"]] = uses.get(e["unsplash_id"], 0) + 1
 
-    interiors: list[dict] = []
+    # Room photos: what earlier listings use (reusable up to the cap) plus fresh searches.
+    pool: dict[str, dict] = {}
+    for entries in manifest.values():
+        for e in entries[1:]:
+            pool.setdefault(e["unsplash_id"], {**e, "tracked": True})  # reported once already
+    pages = 1 if all(i <= len(LISTINGS) for i, _ in todo) else 2
     for query in INTERIOR_QUERIES:
-        interiors.extend(api.search(query))
-    interiors = [p for p in {p["id"]: p for p in interiors}.values() if p["id"] not in used]
-    print(f"Interior pool: {len(interiors)} photos")
+        for page in range(1, pages + 1):
+            for photo in api.search(query, page):
+                if photo["id"] not in pool and photo["id"] not in covers:
+                    pool[photo["id"]] = api.entry(photo, "")
+    print(f"Room photo pool: {len(pool)} photos")
 
-    heroes = HeroPicker(api, used)
+    heroes = HeroPicker(api, covers | set(pool))
     for index, spec in todo:
+        limit = 1 if index <= len(LISTINGS) else MAX_INTERIOR_USES
         pick = heroes.pick(spec.property_type)
-        chosen = [pick] if pick else []
-        for photo in interiors:
+        chosen = [api.entry(pick, spec.title)] if pick else []
+        # Least-used room photos first, so reuse is spread evenly.
+        for uid, entry in sorted(pool.items(), key=lambda kv: uses.get(kv[0], 0)):
             if len(chosen) == PHOTOS_PER_LISTING:
                 break
-            if photo["id"] not in used and photo not in chosen:
-                chosen.append(photo)
-        used.update(p["id"] for p in chosen)
-        manifest[str(index)] = [api.entry(p, spec.title) for p in chosen]
+            if uses.get(uid, 0) < limit:
+                uses[uid] = uses.get(uid, 0) + 1
+                chosen.append({**entry, "alt": entry["alt"] or spec.title})
+                entry["tracked"] = True  # later copies never report it again
+        manifest[str(index)] = chosen
         save_manifest(manifest)
-        print(f"{index:3d}/{len(LISTINGS)} {spec.title} ({len(chosen)} photos)", flush=True)
+        print(f"{index:3d}/{len(SPECS)} {spec.title} ({len(chosen)} photos)", flush=True)
 
 
 class HeroPicker:
@@ -159,22 +178,31 @@ class HeroPicker:
     def __init__(self, api: Unsplash, used: set[str]):
         self.api, self.used = api, used
         self.results: dict[str, list[dict]] = {}
+        self.pages: dict[str, int] = {}
 
     def pick(self, property_type: str) -> dict | None:
-        if property_type not in self.results:
-            words = TYPE_WORDS.get(property_type, property_type)
-            self.results[property_type] = self.api.search(words)
-        photo = next((p for p in self.results[property_type] if p["id"] not in self.used), None)
-        if photo:
-            self.used.add(photo["id"])
-        return photo
+        words = TYPE_WORDS.get(property_type, property_type)
+        while True:
+            results = self.results.setdefault(property_type, [])
+            photo = next((p for p in results if p["id"] not in self.used), None)
+            if photo:
+                self.used.add(photo["id"])
+                return photo
+            page = self.pages.get(property_type, 0) + 1
+            if page > 5:
+                return None
+            self.pages[property_type] = page
+            more = self.api.search(words, page)
+            if not more:
+                return None
+            results.extend(more)
 
 
 def repick_heroes(api: Unsplash, manifest: dict) -> None:
     """Replace only each listing's cover photo, keeping its interior photos."""
     used = {e["unsplash_id"] for entries in manifest.values() for e in entries[1:]}
     heroes = HeroPicker(api, used)
-    for index, spec in enumerate(LISTINGS, start=1):
+    for index, spec in enumerate(SPECS, start=1):
         entries = manifest.get(str(index))
         if not entries:
             continue

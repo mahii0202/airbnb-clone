@@ -1,4 +1,4 @@
-"""Make two seeded hosts Superhosts: their guests' reviews are consistently excellent.
+"""Make the chosen seeded hosts Superhosts: their guests' reviews are consistently excellent.
 
 Ratings are otherwise drawn per listing, which leaves every host's average near 4.5, below
 the 4.8 a Superhost needs. This pass re-draws the ratings (and matching text) of seeded
@@ -20,7 +20,7 @@ from app.repositories import listings as listings_repo
 from app.services.listings import SUPERHOST_MIN_RATING, SUPERHOST_MIN_REVIEWS
 from seed.runner import GUESTS, SEED, _review_text
 
-SUPERHOST_EMAILS = ("host@demo.com", "meera.pillai@example.com")
+SUPERHOST_EMAILS = ("host@demo.com", "meera.pillai@example.com", "nisha.menon@example.com")
 
 
 def _qualifies(db: Session, host_id: int) -> bool:

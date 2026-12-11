@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.db import SessionLocal
 from app.models import Listing
 from seed.listings_data import LISTINGS
+from seed.more_listings_data import EXTRA_LISTINGS
 from seed.runner import PHOTO_MANIFEST, PLACEHOLDER_PHOTO, _photos
 
 
@@ -25,7 +26,8 @@ def sync_photos(db: Session) -> int:
         for listing in db.scalars(select(Listing).options(selectinload(Listing.photos)))
     }
     updated = 0
-    for index, spec in enumerate(LISTINGS, start=1):
+    specs = [*LISTINGS, *(extra.spec for extra in EXTRA_LISTINGS)]
+    for index, spec in enumerate(specs, start=1):
         listing = by_title.get(spec.title)
         if listing is None or str(index) not in manifest:
             continue

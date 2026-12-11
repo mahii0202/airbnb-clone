@@ -142,6 +142,39 @@ def _make_users(db: Session, now: datetime) -> tuple[list[User], list[User]]:
     return hosts, guests
 
 
+def _listing_from_spec(spec, host, lat, lng, photos, amenities, categories, **extra) -> Listing:
+    """Build a listing row from seed data; extra carries optional columns (the address)."""
+    dest = DESTINATIONS[spec.dest]
+    amenity_codes = set(BASE_AMENITIES) | set(dest.amenities) | set(spec.amenities)
+    if spec.pets:
+        amenity_codes.add("pets_allowed")
+    else:
+        amenity_codes.discard("pets_allowed")
+    return Listing(
+        host_id=host.id,
+        title=spec.title,
+        description=_description(spec, dest),
+        place_type=spec.place_type,
+        property_type=spec.property_type,
+        max_guests=spec.guests,
+        bedrooms=spec.bedrooms,
+        beds=spec.beds,
+        bathrooms=spec.baths,
+        pets_allowed=spec.pets,
+        price_per_night=spec.price * 100,
+        cleaning_fee=spec.cleaning * 100,
+        city=spec.city or dest.city,
+        region=dest.region,
+        country=dest.country,
+        lat=lat,
+        lng=lng,
+        photos=photos,
+        amenities=[amenities[c] for c in sorted(amenity_codes)],
+        categories=[categories[c] for c in dict.fromkeys(dest.categories + spec.categories)],
+        **extra,
+    )
+
+
 def _make_listings(db: Session, hosts: list[User], rng: random.Random) -> list[Listing]:
     amenities = {a.code: a for a in db.scalars(select(Amenity))}
     categories = {c.code: c for c in db.scalars(select(Category))}
@@ -152,37 +185,16 @@ def _make_listings(db: Session, hosts: list[User], rng: random.Random) -> list[L
         dest = DESTINATIONS[spec.dest]
         # Demo host gets every 7th listing so their dashboard has a spread of places.
         host = hosts[0] if index % 7 == 1 else hosts[1 + index % (len(hosts) - 1)]
-        amenity_codes = set(BASE_AMENITIES) | set(dest.amenities) | set(spec.amenities)
-        if spec.pets:
-            amenity_codes.add("pets_allowed")
-        else:
-            amenity_codes.discard("pets_allowed")
         lat = spec.lat if spec.lat is not None else dest.lat
         lng = spec.lng if spec.lng is not None else dest.lng
-        listing = Listing(
-            host_id=host.id,
-            title=spec.title,
-            description=_description(spec, dest),
-            place_type=spec.place_type,
-            property_type=spec.property_type,
-            max_guests=spec.guests,
-            bedrooms=spec.bedrooms,
-            beds=spec.beds,
-            bathrooms=spec.baths,
-            pets_allowed=spec.pets,
-            price_per_night=spec.price * 100,
-            cleaning_fee=spec.cleaning * 100,
-            city=spec.city or dest.city,
-            region=dest.region,
-            country=dest.country,
-            # City-level coordinates plus a small offset: never a real address.
-            lat=round(lat + rng.uniform(-0.02, 0.02), 5),
-            lng=round(lng + rng.uniform(-0.02, 0.02), 5),
-            photos=_photos(manifest, index, spec.title),
-            amenities=[amenities[c] for c in sorted(amenity_codes)],
-            categories=[categories[c] for c in dict.fromkeys(dest.categories + spec.categories)],
+        # City-level coordinates plus a small offset: never a real address.
+        lat = round(lat + rng.uniform(-0.02, 0.02), 5)
+        lng = round(lng + rng.uniform(-0.02, 0.02), 5)
+        listings.append(
+            _listing_from_spec(
+                spec, host, lat, lng, _photos(manifest, index, spec.title), amenities, categories
+            )
         )
-        listings.append(listing)
     db.add_all(listings)
     db.flush()
     return listings
@@ -239,7 +251,23 @@ def _review_text(rng: random.Random, rating: int, host: str, city: str) -> str:
     return " ".join(p for p in parts if p)
 
 
-def _make_bookings_and_reviews(db, listings, hosts, guests, rules, rng, today, now):
+def _make_bookings_and_reviews(
+    db,
+    listings,
+    hosts,
+    guests,
+    rules,
+    rng,
+    today,
+    now,
+    excellent_hosts=frozenset(),
+    demo_stays=True,
+):
+    """Past stays (most reviewed) and upcoming stays for each listing.
+
+    Listings of excellent_hosts always get excellent ratings (their hosts are Superhosts).
+    demo_stays gives the demo guest a past stay on every 12th listing.
+    """
     demo_guest = guests[0]
     host_by_id = {h.id: h for h in hosts}
     by_country = {}
@@ -250,7 +278,7 @@ def _make_bookings_and_reviews(db, listings, hosts, guests, rules, rng, today, n
         country_rules = by_country.get(listing.country, [])
         host = host_by_id[listing.host_id]
         # Some listings are consistently excellent (they become "Guest favourites").
-        excellent = rng.random() < 0.4
+        excellent = rng.random() < 0.4 or listing.host_id in excellent_hosts
         weights = [0, 0, 0, 1, 24] if excellent else [1, 2, 6, 30, 40]
 
         # Past stays: walk backwards from about 10 days ago.
@@ -260,7 +288,7 @@ def _make_bookings_and_reviews(db, listings, hosts, guests, rules, rng, today, n
             check_out = cursor
             check_in = check_out - timedelta(days=nights)
             # The demo guest gets a few past stays (on every 12th listing), not dozens.
-            is_demo_stay = stay_number == 0 and listing.id % 12 == 0
+            is_demo_stay = demo_stays and stay_number == 0 and listing.id % 12 == 0
             guest = demo_guest if is_demo_stay else rng.choice(guests[1:])
             adults, children = _guest_party(rng, listing.max_guests)
             booking = _book(
@@ -311,20 +339,6 @@ def _make_bookings_and_reviews(db, listings, hosts, guests, rules, rng, today, n
             )
             cursor = cursor + timedelta(days=nights + rng.randint(4, 25))
 
-    # Demo guest: two upcoming trips well after the generated ones, so no overlaps.
-    for offset, listing in ((80, listings[1]), (110, listings[57])):
-        db.add(
-            _book(
-                listing,
-                demo_guest,
-                today + timedelta(days=offset),
-                3,
-                2,
-                0,
-                by_country.get(listing.country, []),
-                created_at=now - timedelta(days=2),
-            )
-        )
     db.flush()
 
 
@@ -354,6 +368,28 @@ def seed(db: Session) -> None:
     listings = _make_listings(db, hosts, rng)
     rules = list(db.scalars(select(TaxRule).order_by(TaxRule.id)))
     _make_bookings_and_reviews(db, listings, hosts, guests, rules, rng, today, now)
+    by_country = {}
+    for rule in rules:
+        by_country.setdefault(rule.country, []).append(rule)
+    # Demo guest: two upcoming trips well after the generated ones, so no overlaps.
+    for offset, listing in ((80, listings[1]), (110, listings[57])):
+        db.add(
+            _book(
+                listing,
+                guests[0],
+                today + timedelta(days=offset),
+                3,
+                2,
+                0,
+                by_country.get(listing.country, []),
+                created_at=now - timedelta(days=2),
+            )
+        )
+    db.flush()
+
+    from seed.more_listings import add_extra_listings  # imports this module, so import late
+
+    add_extra_listings(db)
     from seed.superhosts import apply_superhosts  # imports this module, so import late
 
     apply_superhosts(db)
