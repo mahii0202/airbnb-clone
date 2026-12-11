@@ -4,7 +4,7 @@ Usage (from backend/):  uv run python scripts/fetch_seed_photos.py
 Needs UNSPLASH_ACCESS_KEY in backend/.env. The key is never used by the running app.
 
 For each of the 70 seed listings it picks 5 landscape photos:
-  photo 1    a home in that destination ("goa beach home"), or of that property type
+  photo 1    a home of that property type ("villa pool", "wooden cabin", ...)
   photos 2-5 interiors (bedroom, living room, kitchen, bathroom, ...)
 No photo is used twice.
 
@@ -30,7 +30,7 @@ BACKEND = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND))
 
 from app.core.config import get_settings  # noqa: E402
-from seed.listings_data import DESTINATIONS, LISTINGS  # noqa: E402
+from seed.listings_data import LISTINGS  # noqa: E402
 
 MANIFEST = BACKEND / "seed" / "photos.json"
 CREDITS = BACKEND.parent / "docs" / "photo-credits.md"
@@ -137,30 +137,52 @@ def choose_photos(api: Unsplash, manifest: dict) -> None:
     interiors = [p for p in {p["id"]: p for p in interiors}.values() if p["id"] not in used]
     print(f"Interior pool: {len(interiors)} photos")
 
-    by_type: dict[str, list[dict]] = {}  # fallback hero searches, shared across destinations
-    by_dest: dict[str, list] = {}
+    heroes = HeroPicker(api, used)
     for index, spec in todo:
-        by_dest.setdefault(spec.dest, []).append((index, spec))
-
-    for dest_key, specs in by_dest.items():
-        heroes = api.search(f"{DESTINATIONS[dest_key].photo_hint} home")
-        for index, spec in specs:
-            pick = next((p for p in heroes if p["id"] not in used), None)
-            if pick is None:
-                if spec.property_type not in by_type:
-                    words = TYPE_WORDS.get(spec.property_type, spec.property_type)
-                    by_type[spec.property_type] = api.search(words)
-                pick = next((p for p in by_type[spec.property_type] if p["id"] not in used), None)
-            chosen = [pick] if pick else []
-            for photo in interiors:
-                if len(chosen) == PHOTOS_PER_LISTING:
-                    break
-                if photo["id"] not in used and photo not in chosen:
-                    chosen.append(photo)
-            used.update(p["id"] for p in chosen)
-            manifest[str(index)] = [api.entry(p, spec.title) for p in chosen]
-            print(f"{index:3d}/{len(LISTINGS)} {spec.title} ({len(chosen)} photos)", flush=True)
+        pick = heroes.pick(spec.property_type)
+        chosen = [pick] if pick else []
+        for photo in interiors:
+            if len(chosen) == PHOTOS_PER_LISTING:
+                break
+            if photo["id"] not in used and photo not in chosen:
+                chosen.append(photo)
+        used.update(p["id"] for p in chosen)
+        manifest[str(index)] = [api.entry(p, spec.title) for p in chosen]
         save_manifest(manifest)
+        print(f"{index:3d}/{len(LISTINGS)} {spec.title} ({len(chosen)} photos)", flush=True)
+
+
+class HeroPicker:
+    """Cover photos: one search per property type (a villa gets a villa), shared by all
+    listings of that type. Destination searches mostly return landmarks, not homes."""
+
+    def __init__(self, api: Unsplash, used: set[str]):
+        self.api, self.used = api, used
+        self.results: dict[str, list[dict]] = {}
+
+    def pick(self, property_type: str) -> dict | None:
+        if property_type not in self.results:
+            words = TYPE_WORDS.get(property_type, property_type)
+            self.results[property_type] = self.api.search(words)
+        photo = next((p for p in self.results[property_type] if p["id"] not in self.used), None)
+        if photo:
+            self.used.add(photo["id"])
+        return photo
+
+
+def repick_heroes(api: Unsplash, manifest: dict) -> None:
+    """Replace only each listing's cover photo, keeping its interior photos."""
+    used = {e["unsplash_id"] for entries in manifest.values() for e in entries[1:]}
+    heroes = HeroPicker(api, used)
+    for index, spec in enumerate(LISTINGS, start=1):
+        entries = manifest.get(str(index))
+        if not entries:
+            continue
+        pick = heroes.pick(spec.property_type)
+        if pick:
+            entries[0] = api.entry(pick, spec.title)
+    save_manifest(manifest)
+    print(f"New cover photos for {len(manifest)} listings")
 
 
 def track_usage(api: Unsplash, manifest: dict, wait: bool) -> int:
@@ -212,6 +234,8 @@ def main() -> None:
     api = Unsplash(key, utm=get_settings().app_name.lower())
     manifest = load_manifest()
     try:
+        if "--repick-heroes" in sys.argv:
+            repick_heroes(api, manifest)
         choose_photos(api, manifest)
     except RateLimited:
         save_manifest(manifest)
