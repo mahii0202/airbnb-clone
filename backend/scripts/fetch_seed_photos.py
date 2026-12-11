@@ -83,7 +83,7 @@ HOME_WORDS = re.compile(
 )
 NOT_HOME = re.compile(
     r"\b(bread|food|cake|dessert|basket|flowers?|petal\w*|ball|motorcycle|car|dock|person|"
-    r"people|woman|man|child|dog|cat|restaurant|trailer)\b",
+    r"people|woman|man|child|dog|cat|restaurant|trailer|painting|rendering|drawing|sign)\b",
     re.I,
 )
 # Flats and lofts use an interior shot as their cover, so furniture counts as a home.
