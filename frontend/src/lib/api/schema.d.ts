@@ -328,6 +328,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/destinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Destinations
+         * @description Cities that have listings, for the search box suggestions.
+         */
+        get: operations["destinations_api_v1_destinations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/currencies": {
         parameters: {
             query?: never;
@@ -509,6 +529,17 @@ export interface components {
              */
             rate_date: string;
         };
+        /** DestinationOut */
+        DestinationOut: {
+            /** City */
+            city: string;
+            /** Region */
+            region: string;
+            /** Country */
+            country: string;
+            /** Listing Count */
+            listing_count: number;
+        };
         /** GuestMini */
         GuestMini: {
             /** Id */
@@ -559,6 +590,10 @@ export interface components {
             is_guest_favourite: boolean;
             /** Photos */
             photos: components["schemas"]["PhotoOut"][];
+            /** Stay Total */
+            stay_total?: number | null;
+            /** Stay Nights */
+            stay_nights?: number | null;
             /** Upcoming Bookings */
             upcoming_bookings: number;
         };
@@ -625,6 +660,10 @@ export interface components {
             is_guest_favourite: boolean;
             /** Photos */
             photos: components["schemas"]["PhotoOut"][];
+            /** Stay Total */
+            stay_total?: number | null;
+            /** Stay Nights */
+            stay_nights?: number | null;
         };
         /** ListingDetail */
         ListingDetail: {
@@ -664,6 +703,10 @@ export interface components {
             is_guest_favourite: boolean;
             /** Photos */
             photos: components["schemas"]["PhotoOut"][];
+            /** Stay Total */
+            stay_total?: number | null;
+            /** Stay Nights */
+            stay_nights?: number | null;
             /** Description */
             description: string;
             /** Cleaning Fee */
@@ -1592,6 +1635,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AmenityOut"][];
+                };
+            };
+        };
+    };
+    destinations_api_v1_destinations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinationOut"][];
                 };
             };
         };

@@ -1,7 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { toast } from "sonner";
 
 import { AuthModal } from "@/components/auth/auth-modal";
 import { LocaleModal } from "@/components/locale/locale-modal";
@@ -21,6 +30,8 @@ type AppState = {
   currencies: Currency[];
   setCurrency: (code: string) => void;
   openLocale: (tab?: "language" | "currency") => void;
+  savedIds: Set<number>;
+  toggleSaved: (listingId: number) => Promise<void>;
 };
 
 const AppContext = createContext<AppState | null>(null);
@@ -43,6 +54,50 @@ export function Providers({
   const [localeTab, setLocaleTab] = useState<"language" | "currency" | null>(null);
   const [currencyCode, setCurrencyCode] = useState(initialCurrency);
 
+  const [savedIds, setSavedIds] = useState<Set<number>>(new Set());
+
+  // Load which listings the user has saved, so every heart shows the right state.
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    api.GET("/api/v1/me/wishlist").then(({ data }) => {
+      if (!cancelled && data) setSavedIds(new Set(data.map((l) => l.id)));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  const toggleSaved = useCallback(
+    async (listingId: number) => {
+      if (!user) {
+        setAuthMode("login");
+        return;
+      }
+      const saved = savedIds.has(listingId);
+      // Update the heart straight away, and undo it if the request fails.
+      const flip = (on: boolean) =>
+        setSavedIds((prev) => {
+          const next = new Set(prev);
+          if (on) next.add(listingId);
+          else next.delete(listingId);
+          return next;
+        });
+      flip(!saved);
+      const path = { params: { path: { listing_id: listingId } } };
+      const { error } = saved
+        ? await api.DELETE("/api/v1/me/wishlist/{listing_id}", path)
+        : await api.PUT("/api/v1/me/wishlist/{listing_id}", path);
+      if (error) {
+        flip(saved);
+        toast("Couldn't update your wishlist. Please try again.");
+      } else {
+        toast(saved ? "Removed from wishlist" : "Saved to wishlist");
+      }
+    },
+    [user, savedIds],
+  );
+
   const currency = currencies.find((c) => c.code === currencyCode) ?? INR;
 
   const setCurrency = useCallback(
@@ -58,6 +113,7 @@ export function Providers({
   const logout = useCallback(async () => {
     await api.POST("/api/v1/auth/logout");
     setUser(null);
+    setSavedIds(new Set());
     router.refresh();
   }, [router]);
 
@@ -71,8 +127,10 @@ export function Providers({
       currencies,
       setCurrency,
       openLocale: (tab = "language") => setLocaleTab(tab),
+      savedIds,
+      toggleSaved,
     }),
-    [user, logout, currency, currencies, setCurrency],
+    [user, logout, currency, currencies, setCurrency, savedIds, toggleSaved],
   );
 
   return (

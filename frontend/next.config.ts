@@ -10,6 +10,9 @@ const nextConfig: NextConfig = {
   },
   // Seed photos are already resized WebP files, so they're served as they are.
   images: { unoptimized: true },
+  // Don't write tool-instruction files (AGENTS.md) into the project during `next dev`.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   turbopack: {
     rules: {
       "*.css": {
