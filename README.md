@@ -21,7 +21,7 @@ range with real availability checks, and manage your own listings as a host.
 | Listing page | Photo grid and full gallery, host, amenities, availability calendar, reviews, map of the area, sticky booking card |
 | Booking | Live quote (nights, cleaning fee, service fee, taxes), checkout page, idempotent booking creation, conflict check, confirmation and trip pages, free cancellation before check-in, reviews after checkout |
 | Account | Sign up / log in / log out (cookie session), trips (upcoming and past), wishlists |
-| Hosting | Listings table, reservations table, create / edit / delete a listing with a map location picker |
+| Hosting | Listings table, reservations table, create / edit / delete a listing with a map location picker and photo upload (resized in the browser, stored on the API's volume) |
 | Extras | Display currency picker (31 currencies), responsive layout from 375 px up, loading skeletons, error and not-found pages |
 
 ## Tech stack
@@ -227,6 +227,8 @@ Base path `/api/v1`. Full request and response schemas: [`/docs`](https://staybn
 | GET | `/me/trips` 🔒 | Upcoming, past and cancelled trips |
 | GET | `/me/wishlist` 🔒 | Saved listings |
 | PUT / DELETE | `/me/wishlist/{listing_id}` 🔒 | Save / unsave (idempotent) |
+| POST | `/uploads` 🔒 | Upload a listing photo (JPEG/PNG/WebP, ≤ 4 MB, checked by content); returns its URL |
+| GET | `/uploads/{name}` | Serve an uploaded photo (cached for a year; names are random) |
 | GET | `/host/listings` 🔒 | The host's listings with upcoming-stay counts |
 | GET | `/host/reservations` 🔒 | Bookings on the host's listings |
 | GET | `/categories`, `/amenities`, `/destinations`, `/currencies` | Reference data |
@@ -317,4 +319,6 @@ The image keeps the database at `/data/app.db`, so mount a volume to keep data b
   The app name is set in one place (`frontend/src/config/site.ts`).
 - **Scope.** Experiences and Services tabs, messages and account verification are shown as "coming soon"
   pages so the navigation matches the real site.
+- **Photo uploads** are stored on the API's persistent volume (`/data/uploads`), not a cloud bucket: one
+  machine serves them, and they survive restarts and deploys like the database.
 - **Maps** use OpenStreetMap tiles through Leaflet (no API key).

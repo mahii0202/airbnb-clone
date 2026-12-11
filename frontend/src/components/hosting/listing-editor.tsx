@@ -1,15 +1,16 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Minus, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ImageUp, Minus, Plus, Trash2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { api, errorMessage, type Schemas } from "@/lib/api/client";
 import { propertyName } from "@/lib/labels";
+import { uploadPhoto } from "@/lib/upload";
 import { cn } from "@/lib/utils";
 
 type Listing = Schemas["ListingDetail"];
@@ -198,6 +199,8 @@ export function ListingEditor({
   const router = useRouter();
   const [form, setForm] = useState<Form>(() => initialForm(listing));
   const [newPhoto, setNewPhoto] = useState("");
+  const [uploading, setUploading] = useState(0); // photos still uploading
+  const fileInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -205,6 +208,27 @@ export function ListingEditor({
     setForm((f) => ({ ...f, [key]: value }));
   const toggle = (key: "amenities" | "categories", code: string) =>
     set(key, form[key].includes(code) ? form[key].filter((c) => c !== code) : [...form[key], code]);
+  async function addFiles(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []).slice(0, 20 - form.photos.length);
+    event.target.value = ""; // choosing the same file again should work
+    setUploading((n) => n + files.length);
+    await Promise.all(
+      files.map(async (file) => {
+        try {
+          const url = await uploadPhoto(file);
+          setForm((f) => ({
+            ...f,
+            photos: [...f.photos, { url, alt: f.title || "Listing photo" }],
+          }));
+        } catch (e) {
+          toast(e instanceof Error ? e.message : "Upload failed. Please try again.");
+        } finally {
+          setUploading((n) => n - 1);
+        }
+      }),
+    );
+  }
+
   const movePhoto = (from: number, to: number) => {
     const photos = [...form.photos];
     const [moved] = photos.splice(from, 1);
@@ -394,7 +418,7 @@ export function ListingEditor({
 
       <Section
         title="Photos"
-        hint="Add photo links (https://…). The first photo is the cover. You need at least one."
+        hint="Upload photos or add links. The first photo is the cover. You need at least one."
       >
         <div className="space-y-3">
           {form.photos.map((photo, i) => (
@@ -443,7 +467,29 @@ export function ListingEditor({
             </div>
           ))}
         </div>
-        <div className="mt-4 flex gap-3">
+        <div className="mt-4">
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            hidden
+            onChange={addFiles}
+          />
+          <button
+            type="button"
+            disabled={uploading > 0 || form.photos.length >= 20}
+            onClick={() => fileInput.current?.click()}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-grey py-6 text-base font-semibold hover:bg-wash disabled:opacity-50"
+          >
+            <ImageUp className="size-5" />
+            {uploading > 0
+              ? `Uploading ${uploading} photo${uploading > 1 ? "s" : ""}…`
+              : "Upload photos from your device"}
+          </button>
+        </div>
+        <p className="mt-4 mb-2 text-sm text-grey">Or add a photo link</p>
+        <div className="flex gap-3">
           <input
             className={input}
             placeholder="https://images.example.com/photo.jpg"
@@ -543,7 +589,7 @@ export function ListingEditor({
           <button
             type="button"
             onClick={save}
-            disabled={saving}
+            disabled={saving || uploading > 0}
             className="rounded-lg bg-ink px-8 py-3 text-base font-semibold text-white hover:bg-black disabled:opacity-50"
           >
             {saving ? "Saving…" : listing ? "Save" : "Publish listing"}

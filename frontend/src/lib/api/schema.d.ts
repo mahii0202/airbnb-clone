@@ -336,6 +336,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Photo
+         * @description Upload a listing photo (JPEG, PNG or WebP, up to 4 MB). Returns the URL to put in
+         *     the listing's photos. 413 FILE_TOO_LARGE, 415 UNSUPPORTED_IMAGE.
+         */
+        post: operations["upload_photo_api_v1_uploads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/uploads/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Photo */
+        get: operations["get_photo_api_v1_uploads__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/categories": {
         parameters: {
             query?: never;
@@ -449,6 +487,14 @@ export interface components {
             listing_id: number;
             /** Booked */
             booked: components["schemas"]["BookedRange"][];
+        };
+        /** Body_upload_photo_api_v1_uploads_post */
+        Body_upload_photo_api_v1_uploads_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
         /** BookedRange */
         BookedRange: {
@@ -1045,6 +1091,11 @@ export interface components {
             past: components["schemas"]["BookingOut"][];
             /** Cancelled */
             cancelled: components["schemas"]["BookingOut"][];
+        };
+        /** UploadOut */
+        UploadOut: {
+            /** Url */
+            url: string;
         };
         /** UserOut */
         UserOut: {
@@ -1733,6 +1784,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BookingOut"][];
+                };
+            };
+        };
+    };
+    upload_photo_api_v1_uploads_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_photo_api_v1_uploads_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_photo_api_v1_uploads__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
