@@ -1,0 +1,123 @@
+"use client";
+
+import { CircleHelp, Globe, Menu } from "lucide-react";
+import Link from "next/link";
+import { toast } from "sonner";
+
+import { useApp } from "@/components/providers";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+const itemClass = "cursor-pointer rounded-none px-4 py-3 text-sm focus:bg-wash";
+const comingSoon = () => toast("Coming soon");
+
+export function UserMenu() {
+  const { user, openAuth, logout, openLocale } = useApp();
+
+  return (
+    <div className="flex items-center gap-1">
+      <Link
+        href="/hosting"
+        onClick={(e) => {
+          if (!user) {
+            e.preventDefault();
+            openAuth("login");
+          }
+        }}
+        className="hidden rounded-full px-4 py-3 text-sm font-semibold hover:bg-wash lg:block"
+      >
+        {user ? "Switch to hosting" : "Become a host"}
+      </Link>
+      <button
+        aria-label="Choose a language and currency"
+        onClick={() => openLocale("language")}
+        className="flex size-10 items-center justify-center rounded-full bg-wash hover:bg-line-soft"
+      >
+        <Globe className="size-4" />
+      </button>
+
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger
+          aria-label="Main menu"
+          className="flex size-10 items-center justify-center overflow-hidden rounded-full bg-wash outline-none hover:bg-line-soft data-[state=open]:shadow-card"
+        >
+          {user ? (
+            <span className="flex size-full items-center justify-center bg-ink text-sm font-semibold text-white">
+              {user.name.charAt(0).toUpperCase()}
+            </span>
+          ) : (
+            <Menu className="size-4" />
+          )}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          sideOffset={8}
+          className="w-64 rounded-xl border-0 py-2 shadow-menu ring-0"
+        >
+          {user ? (
+            <>
+              <DropdownMenuItem asChild className={itemClass}>
+                <Link href="/wishlists">Wishlists</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild className={itemClass}>
+                <Link href="/trips">Trips</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild className={itemClass}>
+                <Link href="/inbox">Messages</Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator className="my-2" />
+              <DropdownMenuItem asChild className={itemClass}>
+                <Link href="/account/verify">Account settings</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem className={itemClass} onSelect={() => openLocale("language")}>
+                Languages &amp; currency
+              </DropdownMenuItem>
+              <DropdownMenuItem className={itemClass} onSelect={comingSoon}>
+                Help Centre
+              </DropdownMenuItem>
+              <DropdownMenuSeparator className="my-2" />
+              <DropdownMenuItem asChild className={itemClass}>
+                <Link href="/hosting">Manage listings</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem className={itemClass} onSelect={() => logout()}>
+                Log out
+              </DropdownMenuItem>
+            </>
+          ) : (
+            <>
+              <DropdownMenuItem className={itemClass} onSelect={() => openLocale("language")}>
+                <Globe className="size-4" /> Languages &amp; currency
+              </DropdownMenuItem>
+              <DropdownMenuItem className={itemClass} onSelect={comingSoon}>
+                <CircleHelp className="size-4" /> Help Centre
+              </DropdownMenuItem>
+              <DropdownMenuSeparator className="my-2" />
+              <DropdownMenuItem className={`${itemClass} block`} onSelect={() => openAuth("login")}>
+                <span className="block font-semibold">Become a host</span>
+                <span className="mt-0.5 block text-xs text-grey">
+                  It&apos;s easy to start hosting and earn extra income.
+                </span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator className="my-2" />
+              <DropdownMenuItem className={itemClass} onSelect={comingSoon}>
+                Refer a host
+              </DropdownMenuItem>
+              <DropdownMenuItem className={itemClass} onSelect={comingSoon}>
+                Find a co-host
+              </DropdownMenuItem>
+              <DropdownMenuSeparator className="my-2" />
+              <DropdownMenuItem className={itemClass} onSelect={() => openAuth("login")}>
+                Log in or sign up
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+}
