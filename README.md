@@ -312,11 +312,14 @@ The image keeps the database at `/data/app.db`, so mount a volume to keep data b
   confirmed stays, because guests would lose their booking.
 - **Badges are computed from reviews, never stored.** A listing is a *Guest favourite* at 4.9+ from 5+
   reviews; a host is a *Superhost* at 4.8+ across 10+ reviews of all their listings (Airbnb's rating bar;
-  its stay-count and cancellation-rate rules are not modelled). Two seeded hosts, including
-  `host@demo.com`, are Superhosts. Guests can review a stay once, after checkout, and cancel for free until check-in (no payment is taken).
+  its stay-count and cancellation-rate rules are not modelled). Three seeded hosts, including
+  `host@demo.com`, are Superhosts. Guests can review a stay once, after checkout.
 - **Availability.** Stays are half-open ranges: the checkout day is free for the next guest's check-in.
-- **Demo data.** A deterministic seed creates 12 users, 70 listings in 30 cities across 9 countries, about 600
-  past and upcoming bookings and 400 reviews; listing ratings are averages of their reviews.
+- **Demo data.** A deterministic seed creates 18 users (12 hosts, 6 guests), 280 listings in 34 cities across 9
+  countries, about 2,500 past and upcoming bookings and 1,600 reviews; listing ratings are averages of their
+  reviews. The first 70 listings are written by hand (`seed/listings_data.py`); the other 210 are generated from
+  hand-written neighbourhood data (`seed/more_listings_data.py`), each with a private street address. A database
+  seeded before they existed gets them with `python -m seed.more_listings`.
 - **Photos.** Listing photos are from [Unsplash](https://unsplash.com) and are shown from Unsplash's CDN, with
   the photographer credited on the photo and in [`docs/photo-credits.md`](docs/photo-credits.md), as the
   Unsplash API guidelines require. They show real places in each city and are not photos of the actual
