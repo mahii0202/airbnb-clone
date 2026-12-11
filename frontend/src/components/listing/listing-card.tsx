@@ -32,7 +32,7 @@ function Badge({ listing }: { listing: Card }) {
   return (
     <span
       className={cn(
-        "absolute top-3 left-3 max-w-[calc(100%-4.5rem)] truncate rounded-full px-3 py-1 text-[13px] font-semibold shadow-sm",
+        "absolute top-3 left-3 max-w-[calc(100%-3.25rem)] truncate rounded-full px-3 py-1 text-[13px] font-semibold shadow-sm",
         favourite ? "bg-white/95 text-ink" : "bg-ink/85 text-white",
       )}
     >
